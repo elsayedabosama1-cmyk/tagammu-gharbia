@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// التوقيع: المفتاح مش في الكود. الـworkflow بيفك TAGAMMU_KEYSTORE_BASE64 من GitHub Secrets
+// لملف مؤقت، ويبعت مكانه وكلمة السر في متغيرات البيئة دي.
+def ks = System.getenv('TAGAMMU_KEYSTORE_FILE')
+def ksPass = System.getenv('TAGAMMU_KEYSTORE_PASSWORD')
+def hasSigning = ks && ksPass
+
+android {
+    namespace 'org.tagammu.gharbia'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'org.tagammu.gharbia'
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName '1.2'
+    }
+    signingConfigs {
+        if (hasSigning) {
+            main {
+                storeFile file(ks)
+                storePassword ksPass
+                keyAlias 'tagammu'
+                keyPassword ksPass
+            }
+        }
+    }
+    buildTypes {
+        debug { if (hasSigning) signingConfig signingConfigs.main }
+        release { if (hasSigning) signingConfig signingConfigs.main }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.work:work-runtime:2.9.0'
+    implementation 'androidx.core:core:1.13.1'
+}
