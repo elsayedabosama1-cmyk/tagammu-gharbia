@@ -22,4 +22,4 @@
 `TAGAMMU_KEYSTORE_BASE64` و`TAGAMMU_KEYSTORE_PASSWORD`. احتفظ بنسخة من ملف المفتاح وكلمة السر في مكان آمن:
 لو ضاعوا، مش هينفع تطلع تحديث يتثبت فوق التطبيق الموجود.
 
-الـworkflow بيبني `assembleDebug` (بمفتاح الـrelease) وبيبعت الـAPK على Release اسمه `tagammu-apk`.
+الـworkflow بيبني `assembleRelease` (بمفتاح الـrelease) وبيبعت الـAPK على Release اسمه `tagammu-apk`.
