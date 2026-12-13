@@ -43,23 +43,12 @@ function render(title,html,back){document.getElementById('detailBody').innerHTML
 function sub(k,w){LAST=()=>sub(k,w);const u=unionOf(k),arr=u[w]||[];const back=`<button class="back" onclick="show('${k}')">← ${u.name||'الاتحاد'}</button>`;
  if(w==='leaders')return render('القيادات',list(arr,'person'),back);
  render('اللجان',arr.length?`<div class="items">${arr.map(c=>`<div class="pc">${icon(ICONS[c.icon]?c.icon:'layers')}<b>${c.name}</b>${c.leader?`<div class="sub">${titled(c.leader,c.g)}</div>`:''}</div>`).join('')}</div>`:`<div class="items">${empty()}</div>`,back)}
-const CONTACT_EMAIL=''; // الإيميل الرسمي للحزب (سيتم تعبئته عند توفره)
-function contactEmail(){return String(((DB.contact||{}).email)||CONTACT_EMAIL||'').trim()}
-function complaint(){
- const email=contactEmail();
- if(!email){toast('الإيميل الرسمي لسه مش متاح، هيتم تحويلك لصفحة الحزب');openFb('party');return}
- const s=encodeURIComponent('شكوى أو استفسار من تطبيق التجمع - الغربية');
- const b=encodeURIComponent('الاسم:\nالمكان (مركز/حي):\nرقم للتواصل (اختياري):\n\nالشكوى:\n');
- location.href='mailto:'+email+'?subject='+s+'&body='+b;
-}
 function contactPanel(){
- const email=contactEmail();
  const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
  const btn=(ic,txt,sub,fn)=>`<button class="cbtn" onclick="${fn}"><span class="cic">${svg(ic)}</span><span class="ctx"><b>${txt}</b>${sub?`<small>${sub}</small>`:''}</span><span class="car">›</span></button>`;
  return `<div class="section"><h3>تواصل معانا</h3><div class="cwrap">`+
   btn('flag','صفحة الحزب على فيسبوك','أخبار وأحداث أمانة المحافظة',"openFb('party')")+
   btn('user','صفحة النائب أحمد بلال البرلسي','أنشطة النائب ومتابعاته',"openFb('deputy')")+
-  btn('megaphone','ابعت شكوى أو استفسار',email||'هيتم تحويلك لصفحة الحزب لحد ما الإيميل الرسمي يتحدد','complaint()')+
   `</div></div>`;
 }
 function evItems(){return (DB.events||[]).filter(function(x){return x&&(x.title||x.name||x.pdf||(Array.isArray(x.body)&&x.body.length))})}
