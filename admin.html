@@ -51,12 +51,12 @@ details.it[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 
 <section id="login">
   <h2>تسجيل الدخول</h2>
-  <p class="hint">الدخول بمفتاح GitHub خاص بك. بيتخزّن على هذا الجهاز بس، ومتشاركوش مع حد.</p>
+  <p class="hint">الدخول بمفتاح GitHub خاص بك. المفتاح بيتخزّن في التاب ده بس، وبيتمسح أول ما تقفل التاب أو تدوس «خروج». متشاركوش مع حد.</p>
   <ol>
     <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح</a> وسجّل دخول.</li>
-    <li>اكتب أي اسم (مثلًا: إدارة التطبيق) وحدّد مدة انتهاء.</li>
+    <li>اكتب أي اسم (مثلًا: إدارة التطبيق)، وحدّد مدة انتهاء <b>٣٠ يوم</b>.</li>
     <li>في Repository access اختار <b>Only select repositories</b> ثم <b>tagammu-gharbia</b>.</li>
-    <li>في Permissions ← Repository permissions اختار <b>Contents: Read and write</b>.</li>
+    <li>في Permissions ← Repository permissions اختار <b>Contents: Read and write</b> وبس. متدّيش أي صلاحية تانية.</li>
     <li>اضغط Generate token وانسخ المفتاح والصقه هنا.</li>
   </ol>
   <input id="tok" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
@@ -122,7 +122,7 @@ async function login(t){
     const rp=await gh('GET','');
     if(!rp.permissions||!rp.permissions.push)throw{msg:'المفتاح لا يملك صلاحية الكتابة (Contents: Read and write)'};
     await load();
-    try{localStorage.setItem('adminTok',t)}catch(e){}
+    try{sessionStorage.setItem('adminTok',t)}catch(e){}
     $('#login').hidden=true;$('#app').hidden=false;$('#out').hidden=false;drawTabs();drawPane();mark(false);
   }catch(e){TOK=null;$('#lerr').textContent='تعذّر الدخول: '+(e.status===401?'المفتاح غير صحيح أو منتهي':(e.msg||e.message||''))}
   busy(false);
@@ -329,8 +329,9 @@ async function save(){
 $('#go').addEventListener('click',()=>{const t=$('#tok').value.trim();if(t)login(t)});
 $('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 $('#save').addEventListener('click',save);
-$('#out').addEventListener('click',()=>{if(dirty&&!confirm('فيه تغييرات غير محفوظة. تخرج؟'))return;try{localStorage.removeItem('adminTok')}catch(e){}dirty=false;location.reload()});
-try{const t=localStorage.getItem('adminTok');if(t)login(t)}catch(e){}
+$('#out').addEventListener('click',()=>{if(dirty&&!confirm('فيه تغييرات غير محفوظة. تخرج؟'))return;try{sessionStorage.removeItem('adminTok')}catch(e){}dirty=false;location.reload()});
+try{localStorage.removeItem('adminTok')}catch(e){}
+try{const t=sessionStorage.getItem('adminTok');if(t)login(t)}catch(e){}
 </script>
 </body>
 </html>
