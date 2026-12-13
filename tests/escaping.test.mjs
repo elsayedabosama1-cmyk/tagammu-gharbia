@@ -1,0 +1,113 @@
+// Regression tests for the HTML that index.html builds from data/public-data.json.
+//
+// They load the real functions out of index.html and render hostile values through
+// them, so a change that stops escaping a data-driven field fails here instead of
+// shipping to the public site. Run with: node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const ROOT = new URL('../', import.meta.url);
+const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
+const html = read('index.html');
+
+function sourceOf(name) {
+  const start = html.indexOf(`function ${name}(`);
+  if (start === -1) return null;
+  let depth = 0;
+  for (let i = html.indexOf('{', start); i < html.length; i++) {
+    if (html[i] === '{') depth++;
+    else if (html[i] === '}') {
+      depth--;
+      if (depth === 0) return html.slice(start, i + 1);
+    }
+  }
+  throw new Error(`unbalanced braces in ${name}()`);
+}
+
+const FUNCS = ['esc', 'attr', 'asset', 'pic', 'apics', 'isPost', 'empty', 'actList', 'tile', 'render'];
+const written = [];
+const stubEl = () => ({
+  classList: { add() {}, remove() {}, contains: () => false },
+  set innerHTML(v) { written.push(v); },
+  set textContent(v) {},
+  style: {},
+});
+const ctx = {
+  REMOTE: false,
+  BASE: 'https://example.test/',
+  NEWSINCE: 0,
+  icon: () => '<i></i>',
+  document: { getElementById: stubEl },
+  window: { scrollTo() {} },
+};
+vm.createContext(ctx);
+vm.runInContext(FUNCS.map(sourceOf).filter(Boolean).join('\n'), ctx);
+
+const BREAKOUT = /onerror="alert\(1\)"|onmouseover="alert\(1\)"|onclick="openUrl\('/;
+
+test('esc keeps plain text intact', () => {
+  assert.equal(ctx.esc('خبر عادي'), 'خبر عادي');
+  assert.equal(ctx.esc('a & b < c'), 'a &amp; b &lt; c');
+});
+
+test('attr escapes both quote kinds so a value cannot leave its attribute', () => {
+  assert.equal(typeof ctx.attr, 'function', 'index.html needs an attr() escaper for attribute values');
+  assert.equal(ctx.attr('x" onclick="alert(1)'), 'x&quot; onclick=&quot;alert(1)');
+  assert.equal(ctx.attr("x' onclick='alert(1)"), 'x&#39; onclick=&#39;alert(1)');
+  assert.equal(ctx.attr(null), '');
+});
+
+test('pic() keeps a photo path inside src and data-l', () => {
+  const out = ctx.pic('photos/a.jpg" onerror="alert(1)');
+  assert.doesNotMatch(out, /onerror="alert\(1\)"/);
+  assert.ok(out.includes('src="photos/a.jpg&quot; onerror=&quot;alert(1)"'), out);
+  assert.ok(out.includes('data-l="photos/a.jpg&quot; onerror=&quot;alert(1)"'), out);
+});
+
+test('actList() escapes the permalink, the pdf path and the photo path', () => {
+  const out = ctx.actList([
+    {
+      title: 'خبر',
+      ts: 1,
+      url: "https://facebook.com/p/1');alert(1);//",
+      pdf: 'files/a.pdf" onmouseover="alert(1)',
+      photo: 'photos/b.jpg" onerror="alert(1)',
+      body: ['نص الخبر'],
+    },
+  ]);
+  assert.doesNotMatch(out, BREAKOUT, 'a data-driven value escaped its attribute');
+  assert.ok(out.includes('data-u="https://facebook.com/p/1&#39;);alert(1);//"'), out);
+  assert.ok(out.includes('data-p="files/a.pdf&quot; onmouseover=&quot;alert(1)"'), out);
+  assert.ok(out.includes('src="photos/b.jpg&quot; onerror=&quot;alert(1)"'), out);
+  assert.ok(out.includes('onclick="openUrl(this.dataset.u)"'), out);
+});
+
+test('actList() still escapes the text fields it always escaped', () => {
+  const out = ctx.actList([{ title: '<b>x</b>', ts: 1, body: ['<script>alert(1)</script>'] }]);
+  assert.doesNotMatch(out, /<script>/);
+  assert.ok(out.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), out);
+});
+
+test('tile() escapes the folder name it shows', () => {
+  const out = ctx.tile('<i>', '<img src=x onerror=alert(1)>', 'fol()');
+  assert.doesNotMatch(out, /<img src=x onerror=alert\(1\)>/);
+  assert.ok(out.includes('&lt;img src=x onerror=alert(1)&gt;'), out);
+});
+
+test('render() escapes the title it shows', () => {
+  written.length = 0;
+  ctx.render('<img src=x onerror=alert(1)>', '<p>ok</p>');
+  const out = written.join('');
+  assert.doesNotMatch(out, /<img src=x onerror=alert\(1\)>/);
+  assert.ok(out.includes('&lt;img src=x onerror=alert(1)&gt;'), out);
+});
+
+test('the web page and the APK asset copy are identical', () => {
+  assert.equal(
+    read('app/src/main/assets/index.html'),
+    html,
+    'index.html and app/src/main/assets/index.html drifted apart; copy the change to both'
+  );
+});

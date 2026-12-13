@@ -1,0 +1,29 @@
+name: Checks
+
+# فحوصات سريعة للموقع من غير أي بناء: تأمين النصوص اللي بتتحقن في HTML،
+# والتأكد إن نسخة الموقع ونسخة الأبلكيشن متطابقتين.
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - 'sw.js'
+      - 'tests/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/checks.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Escaping and web/APK copy parity
+        run: node --test tests/*.test.mjs
