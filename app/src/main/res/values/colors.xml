@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- هوية واحدة: أحمر الحزب. أي لون كحلي قديم اتشال من شريط الحالة وشاشة البدء. -->
+<resources>
+    <color name="party_red">#D71920</color>
+    <color name="party_red_deep">#A80E16</color>
+    <color name="party_gold">#E6B526</color>
+</resources>

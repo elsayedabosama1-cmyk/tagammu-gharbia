@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- شاشة هوية التطبيق: أحمر الحزب، شعار الحزب في النص، وشريط ذهبي تحت. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/party_red"/>
+    <item android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <size android:height="6dp"/>
+            <solid android:color="@color/party_gold"/>
+        </shape>
+    </item>
+    <item android:gravity="center">
+        <bitmap android:src="@mipmap/ic_launcher" android:gravity="center"/>
+    </item>
+</layer-list>
