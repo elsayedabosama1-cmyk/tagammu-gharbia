@@ -55,7 +55,7 @@ function list(arr,mode){arr=arr||[];if(!arr.length)return `<div class="items">${
   return pcard(x.name,x.leader,[x.notes,(x.subareas||[]).join('، ')].filter(Boolean).join(' — '),x.photo,x.g)}).join('')}</div>`}
 function unionOf(k){return DB.unions.find(x=>x.name.includes(k==='youth'?'الشباب':'النسائي'))||{}}
 function tile(ic,t,fn,bd){return `<button class="tile" onclick="${fn}">${bd||''}${icon(ic)}<strong>${esc(t)}</strong></button>`}
-function render(title,html,back){document.getElementById('detailBody').innerHTML=`${back||''}<h3>${esc(title)}</h3>${html}`;document.getElementById('home').classList.add('hidden');document.getElementById('detail').classList.remove('hidden');window.scrollTo(0,0)}
+function render(title,html,back,view){const detail=document.getElementById('detail');const key=view||'general';const meta=({governor:['الهيكل التنظيمي','قيادات وأمانات الحزب بمحافظة الغربية'],departments:['الأقسام الحزبية','تعرّف على الأقسام ومسؤوليها وأنشطتها'],centers:['المراكز','بيانات المراكز والوحدات التابعة'],areas:['المناطق والوحدات','التقسيمات المحلية والوحدات الحزبية'],secretariats:['الأمانات النوعية','مسؤوليات الأمانات والملفات المتخصصة'],deputies:['التمثيل النيابي','نواب الحزب ومتابعة العمل البرلماني'],activity:['متابعة برلمانية','أخبار وتحركات وأنشطة النائب'],council:['المجلس الاستشاري','التشكيل والملفات والأنشطة'],media:['أمانة الإعلام','فريق العمل والتغطيات والمواد الإعلامية'],youth:['اتحاد الشباب التقدمي','القيادات واللجان والأنشطة'],women:['الاتحاد النسائي','القيادات واللجان والأنشطة'],events:['الفعاليات والأنشطة','مواعيد وفعاليات منشورة من أمانة الحزب'],news:['الأخبار والبيانات','آخر الأخبار والبيانات المنشورة'],services:['التواصل وخدمة المواطنين','قنوات التواصل والجهات المعنية']})[key]||['تفاصيل القسم','المعلومات والمواد المنشورة'];detail.dataset.view=key;document.getElementById('detailBody').innerHTML=`${back||''}<div class="screen-hero"><span>${esc(meta[0])}</span><p>${esc(meta[1])}</p></div><h3>${esc(title)}</h3>${html}`;document.getElementById('home').classList.add('hidden');detail.classList.remove('hidden');window.scrollTo(0,0)}
 function sub(k,w){LAST=()=>sub(k,w);const u=unionOf(k),arr=u[w]||[];const back=`<button class="back" onclick="show('${k}')">← ${u.name||'الاتحاد'}</button>`;
  if(w==='leaders')return render('القيادات',list(arr,'person'),back);
  render('اللجان',arr.length?`<div class="items">${arr.map(c=>`<div class="pc">${icon(ICONS[c.icon]?c.icon:'layers')}<b>${c.name}</b>${c.leader?`<div class="sub">${titled(c.leader,c.g)}</div>`:''}</div>`).join('')}</div>`:`<div class="items">${empty()}</div>`,back)}
@@ -97,7 +97,7 @@ function show(k){LAST=()=>show(k);seen('s:'+k);let title='',html='';
  else if(k==='media'){title='أمانة الإعلام';html=(DB.mediaLogo?`<div class="ulogo">${pic(DB.mediaLogo)}</div>`:'')+ftiles('media',DB.mediaFolders,'')+'<h3 style="margin-top:18px">فريق الأمانة</h3>'+list(DB.mediaTeam,'person')+'<div class="section"><h3>ضوابط العمل</h3>'+list((DB.mediaNotes||[]).map(x=>({name:x})),'note')+'</div>'}
  else if(k==='youth'||k==='women'){const u=unionOf(k);title=u.name||'الاتحاد';html=`${u.logo?`<div class="ulogo">${pic(u.logo)}</div>`:''}<div class="grid">${tile('star','القيادات',`sub('${k}','leaders')`)}${tile('layers','اللجان',`sub('${k}','committees')`)}</div>${ftiles(k,u.folders,'')}`}
  else{const key=k==='events'?'events':k==='news'?'news':'services';title=k==='events'?'الفعاليات والأنشطة':k==='news'?'الأخبار والبيانات':'خدمة المواطنين';html=(k==='services')?(contactPanel()+((DB.services&&DB.services.length)?actList(DB.services):'')):((k==='news')?actList(fbItems().concat(DB.news||[])):((k==='events')?evList():actList(DB[key])))}
- render(lbl(k)||title,html)}
+ render(lbl(k)||title,html,undefined,k)}
 const ENT_TITLE={departments:'الأقسام',centers:'المراكز',areas:'المناطق',secretariats:'الأمانات'};
 function fcont(ctx){if(ctx==='home')return DB.homeFolders;if(ctx==='media')return DB.mediaFolders;if(ctx==='youth'||ctx==='women')return unionOf(ctx).folders;if(ctx==='deputies')return DB.deputiesFolders;if(ctx==='council')return DB.councilFolders;if(ctx==='governor')return DB.governorFolders;const m=ctx.split(':');const x=(DB[m[1]]||[])[+m[2]];return x&&x.folders}
 function fnode(ctx,path){let arr=fcont(ctx)||[],n=null;for(const ix of String(path).split('.').filter(v=>v!=='')){n=arr[+ix];if(!n)return null;arr=n.folders||[]}return n}
@@ -110,7 +110,7 @@ function fol(ctx,path){LAST=()=>fol(ctx,path);seen('f:'+ctx+':'+path);const n=fn
 function entity(key,i){LAST=()=>entity(key,i);seen('e:'+key+':'+i);const x=DB[key][i];if(!x)return goHome();
  let html=list([x])+ftiles('ent:'+key+':'+i,x.folders,'');
  if((x.news||[]).length)html+=`<h3 style="margin-top:18px">الأخبار والأنشطة</h3>`+actList(x.news);
- render((key==='departments'?'قسم ':'')+x.name,html,`<button class="back" onclick="show('${key}')">← ${ENT_TITLE[key]}</button>`)}
+ render((key==='departments'?'قسم ':'')+x.name,html,`<button class="back" onclick="show('${key}')">← ${ENT_TITLE[key]}</button>`,key)}
 function dept(i){entity('departments',i)}
 function goHome(){LAST=null;document.getElementById('detail').classList.add('hidden');document.getElementById('home').classList.remove('hidden');init()}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
