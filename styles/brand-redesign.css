@@ -5,7 +5,6 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:linear-gradient(180deg,#fff 0,#f7f7f5 46%,#f2f0ed 100%);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
-.hbanner{height:clamp(76px,18vw,148px);background-color:#fff;background-size:cover;background-position:center 42%;border-bottom:3px solid var(--gold)}
 header{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#a80e16 0%,#d71920 52%,#8e0d13 100%);color:#fff;padding:18px max(16px,calc((100% - 1100px)/2));border:0;border-bottom:5px solid var(--gold);box-shadow:0 8px 24px #5e090d20}
 header:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(135deg,transparent 55%,#ffffff12 55%,#ffffff12 57%,transparent 57%),linear-gradient(35deg,transparent 70%,#0000000c 70%);pointer-events:none}
 header img{width:clamp(68px,10vw,96px);height:clamp(68px,10vw,96px);object-fit:contain;background:#fff;border:3px solid #f0cc56;border-radius:22px;padding:4px;box-shadow:0 5px 16px #42050940}
@@ -40,14 +39,11 @@ header .fb:hover{background:#fff5dc}
 #toast{background:#171717;border:2px solid var(--gold);box-shadow:0 8px 24px #0003}
 footer{background:#171717;color:#f4df9c;border-top:4px solid var(--gold);margin-top:20px;padding:24px 12px}
 @media(min-width:700px){#home.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#home .tile{min-height:170px}}
-@media(max-width:480px){.hbanner{height:82px}header{padding:15px 14px 17px;gap:12px}header img{border-radius:17px}header .soc{width:100%;max-width:none}header .fb{font-size:12px;padding:9px 6px}.wrap{padding:16px 12px 24px}#home .tile{min-height:128px;border-radius:17px}.section{padding:15px}}
+@media(max-width:480px){header{padding:15px 14px 17px;gap:12px}header img{border-radius:17px}header .soc{width:100%;max-width:none}header .fb{font-size:12px;padding:9px 6px}.wrap{padding:16px 12px 24px}#home .tile{min-height:128px;border-radius:17px}.section{padding:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
 
 /* Home screen information architecture */
-.hbanner{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#fff 0%,#fff8e6 42%,#f5eee4 100%);border-bottom:1px solid #e9dfd1}
-.hbanner:before{content:"٥٠";position:absolute;inset:-.28em 0 auto;text-align:center;font-family:Tahoma,Arial,sans-serif;font-size:clamp(90px,18vw,170px);line-height:1.1;font-weight:900;letter-spacing:-.08em;color:#d71920;opacity:.075}
-.hbanner:after{content:"سنة حياة حزبية  •  ٥٠ سنة تجمع";position:relative;margin-top:42px;color:#8c1118;font-weight:800;font-size:clamp(12px,2.2vw,19px);letter-spacing:.02em}
 .home-intro{max-width:1100px;margin:0 auto;padding:24px 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .intro-copy{min-width:0}
 .intro-kicker{display:inline-flex;align-items:center;gap:7px;color:#a70f17;font-size:12px;font-weight:800;letter-spacing:.02em}
