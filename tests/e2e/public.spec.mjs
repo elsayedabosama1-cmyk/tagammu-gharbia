@@ -65,14 +65,15 @@ test('post links and PDF buttons open the exact URL in the data', async ({ page 
 test('the header opens the party and deputy pages', async ({ page }) => {
   await page.goto('/index.html');
   await page.locator('header .soc button.fb').first().click();
-  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.social.party]);
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.party.canonical]);
   await page.locator('header .soc button.fb').nth(1).click();
-  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.social.party, DATA.social.deputy]);
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.party.canonical, DATA.links.deputy.canonical]);
 });
 
 test('a javascript: link in the data is refused instead of run', async ({ page }) => {
   const hostile = clone(DATA);
   hostile.social = { party: 'javascript:window.__pwned=1', deputy: 'javascript:window.__pwned=1' };
+  hostile.links = { party: { status: 'unverified', canonical: 'javascript:window.__pwned=1' }, deputy: { status: 'unverified', canonical: 'javascript:window.__pwned=1' }, official: { url: 'javascript:window.__pwned=1' } };
   await page.unroute('https://raw.githubusercontent.com/**');
   await servePublicData(page, hostile);
   await page.goto('/index.html');
@@ -127,4 +128,21 @@ test('the app still opens with no network after the first visit', async ({ page,
   await page.reload();
   await expect(page.locator('#home .tile').first()).toBeVisible();
   await context.setOffline(false);
+});
+
+
+test('the contact panel offers the party page, the deputy page and the official site', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#home .tile').filter({ hasText: 'خدمة المواطنين' }).first().click();
+  const buttons = page.locator('#detailBody .cbtn');
+  await expect(buttons).toHaveCount(3);
+  await expect(buttons.nth(2)).toContainText('الموقع الرسمي');
+  await buttons.nth(2).click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.official.url]);
+});
+
+test('the footer shows which data version the visitor is looking at', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#verNum')).toHaveText(String(DATA.version));
+  await expect(page.locator('#verDate')).toHaveText(DATA.updated);
 });

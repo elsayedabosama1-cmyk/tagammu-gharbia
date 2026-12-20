@@ -50,7 +50,7 @@ async function gh(method,path,body,_try){
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 const b64e=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
 
-function norm(d){d.social=d.social||{};d.socialEmbed=d.socialEmbed||{};d.advisoryCouncil=d.advisoryCouncil||{};['departments','centers','areas','secretariats','deputies','mediaTeam','unions','events','news','services','deputyActivity'].forEach(k=>d[k]=d[k]||[]);return d}
+function norm(d){d.social=d.social||{};d.socialEmbed=d.socialEmbed||{};d.links=d.links||{};['party','deputy','official'].forEach(k=>d.links[k]=d.links[k]||{});d.advisoryCouncil=d.advisoryCouncil||{};['departments','centers','areas','secretariats','deputies','mediaTeam','unions','events','news','services','deputyActivity'].forEach(k=>d[k]=d[k]||[]);return d}
 let BASEK={};
 function snap(d){BASEK={};Object.keys(d).forEach(k=>BASEK[k]=JSON.stringify(d[k]))}
 async function load(){
@@ -281,6 +281,14 @@ function drawPane(){
       field(['chairman','رئيس المجلس الاستشاري'],DB.advisoryCouncil),field(['photo','صورة رئيس المجلس','photo'],DB.advisoryCouncil)));
     p.append(h('div',{class:'sec'},h('h3',{},'مجلدات صفحة قيادة المحافظة'),listEditor('',DB,'governorFolders',FOLDER)));
     p.append(h('div',{class:'sec'},h('h3',{},'مجلدات المجلس الاستشاري'),listEditor('',DB,'councilFolders',FOLDER)));
+    p.append(h('div',{class:'sec'},h('h3',{},'الروابط الرسمية'),
+      h('p',{class:'hint'},'الأساسي لازم يبقى https. لو سيبته فاضي، التطبيق بيرجع لرابط المشاركة.'),
+      field(['canonical','رابط صفحة الحزب بالاسم'],DB.links.party),
+      field(['fallback','رابط احتياطي لصفحة الحزب'],DB.links.party),
+      field(['canonical','رابط صفحة النائب بالاسم'],DB.links.deputy),
+      field(['fallback','رابط احتياطي لصفحة النائب'],DB.links.deputy),
+      field(['url','الموقع الرسمي للحزب'],DB.links.official),
+      h('p',{class:'hint'},'حالة التحقق: '+((DB.links.party.status==='verified')?'متحقق '+DB.links.party.verified:'غير متحقق'))));
     p.append(h('div',{class:'sec'},h('h3',{},'روابط فيسبوك'),h('p',{class:'hint'},'الصق رابط الصفحة كاملًا، يبدأ بـ https://'),
       field(['party','رابط صفحة الحزب بالغربية'],DB.social),field(['deputy','رابط صفحة النائب'],DB.social),h('p',{class:'hint'},'عشان آخر المنشورات تظهر جوه التطبيق: افتح الصفحة في المتصفح والصق هنا الرابط اللي في شريط العنوان (مش رابط المشاركة)، زي https://www.facebook.com/اسم-الصفحة. الصفحة لازم تكون عامة.'),field(['party','رابط الصفحة الأصلي للإطار (الحزب)'],DB.socialEmbed),field(['deputy','رابط الصفحة الأصلي للإطار (النائب)'],DB.socialEmbed)));
     return;
@@ -309,6 +317,8 @@ function drawPane(){
 async function save(){
   if(!dirty){toast('لا توجد تغييرات للحفظ');return}
   if(CONFLICT&&CONFLICT.length){toast('لازم تحدد نسخة كل قسم متعارض الأول');return}
+  const bad=[];Object.entries(DB.links||{}).forEach(([k,v])=>Object.entries(v||{}).forEach(([f,val])=>{if(['canonical','fallback','url'].includes(f)&&typeof val==='string'&&val&&!/^https:\/\//.test(val))bad.push(k+'.'+f)}));
+  if(bad.length){alert('الروابط لازم تبدأ بـhttps:// — دي مش سليمة: '+bad.join('، '));return}
   busy(true);
   const put=()=>{DB.version=(DB.version||0)+1;DB.updated=new Date().toISOString().slice(0,10);return gh('PUT','contents/'+FILE,{message:'Update data (admin panel)',content:b64e(JSON.stringify(DB,null,2)),sha:SHA,branch:BRANCH})};
   try{
