@@ -123,7 +123,10 @@ test('a batch of photos is committed once, on a checked ref', async ({ page }) =
     { name: 'b.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG },
   ]);
   await expect.poll(() => mock.state.calls.filter((c) => c === 'POST /git/blobs').length).toBe(2);
-  expect(mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main')).toHaveLength(1);
+  // الـref بيتحدّث بعد الـcommit، فبنستنى الحدث نفسه بدل ما نقراه بدري.
+  await expect.poll(() => mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main').length).toBe(1);
+  await page.waitForTimeout(300);
+  expect(mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main'), 'the batch must be committed once, not twice').toHaveLength(1);
 });
 
 test('a PDF over 20 MB is refused before it is uploaded', async ({ page }) => {
@@ -183,4 +186,27 @@ test('a file whose content does not match its extension is refused', async ({ pa
   await input.setInputFiles({ name: 'not-really.pdf', mimeType: 'application/pdf', buffer: Buffer.from('this is plain text, not a pdf') });
   await expect.poll(() => dialogs.join(' ')).toContain('مش مطابق');
   expect((mock.state.uploads || []).filter((u) => u.startsWith('/contents/files/'))).toHaveLength(0);
+});
+
+test('a dropped connection during save never claims success, and asks before retrying', async ({ page }) => {
+  await login(page);
+  await page.locator('#pane input[type=text]').first().fill('عنوان بعد انقطاع');
+  let puts = 0;
+  await page.route('https://api.github.com/**', (route) => {
+    const req = route.request();
+    if (req.method() === 'PUT') { puts++; return route.abort('connectionfailed'); }
+    return mock.handle(route);
+  });
+  await page.click('#save');
+  await expect(page.locator('#retry')).toBeVisible();
+  await expect(page.locator('#retrymsg')).toContainText('ما وصلش للسيرفر');
+  await expect(page.locator('#toast')).not.toContainText('تم الحفظ');
+  expect(puts, 'a write must be attempted once, never retried automatically').toBe(1);
+
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', mock.handle);
+  await page.click('#retrygo');
+  await expect(page.locator('#toast')).toContainText('تم الحفظ');
+  await expect(page.locator('#retry')).toBeHidden();
+  expect(mock.state.puts).toHaveLength(1);
 });
