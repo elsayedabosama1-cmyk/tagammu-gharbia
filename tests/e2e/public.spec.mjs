@@ -176,3 +176,32 @@ test('when the page is embeddable the iframe shows and the fallback still opens 
   await fallback.click();
   expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.party.canonical]);
 });
+
+
+test('the 50-year banner keeps its real logo image and its height', async ({ page }) => {
+  await page.goto('/index.html');
+  const banner = page.locator('.hbanner');
+  await expect(banner).toBeVisible();
+  const info = await banner.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const match = cs.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+    return {
+      image: cs.backgroundImage,
+      url: match ? match[1] : '',
+      height: Math.round(el.getBoundingClientRect().height),
+      before: getComputedStyle(el, '::before').content,
+      after: getComputedStyle(el, '::after').content,
+    };
+  });
+  expect(info.url).toContain('hdr.jpg');
+  expect(info.height).toBeGreaterThanOrEqual(150);
+  expect([`none`, `normal`, `""`]).toContain(info.before);
+  expect([`none`, `normal`, `""`]).toContain(info.after);
+  const naturalWidth = await page.evaluate((u) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth);
+    img.onerror = () => resolve(0);
+    img.src = u;
+  }), info.url);
+  expect(naturalWidth).toBeGreaterThan(0);
+});
