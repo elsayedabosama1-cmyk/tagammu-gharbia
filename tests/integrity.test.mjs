@@ -109,3 +109,12 @@ test('the service worker never caches the admin panel', () => {
   assert.match(sw, /admin\.html/, 'the panel must be excluded from the cache');
   assert.match(sw, /admin\.js/);
 });
+
+test('the public page allows the Facebook embed frame and nothing wider', () => {
+  const html = read('index.html');
+  const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+  const frame = (csp.split(';').map((s) => s.trim()).find((s) => s.startsWith('frame-src ')) || '');
+  assert.match(frame, /https:\/\/www\.facebook\.com/, 'without frame-src the embed is blocked by default-src self');
+  assert.doesNotMatch(frame, /\*|https:\s|https:$/, 'frame-src must name the exact hosts');
+  assert.match(csp, /object-src 'none'/);
+});

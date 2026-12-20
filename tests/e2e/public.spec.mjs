@@ -153,9 +153,12 @@ test('when the page is embeddable the iframe shows and the fallback still opens 
   withEmbed.socialEmbed = { party: 'https://www.facebook.com/TPOfM', deputy: 'https://www.facebook.com/mpabelal' };
   await page.unroute('https://raw.githubusercontent.com/**');
   await servePublicData(page, withEmbed);
+  const cspViolations = [];
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) cspViolations.push(m.text()); });
   await page.goto('/index.html');
   await page.locator('header .soc button.fb').first().click();
   await expect(page.locator('#detailBody iframe')).toBeVisible();
+  expect(cspViolations.filter((v) => /frame-src|default-src/.test(v))).toEqual([]);
   const fallback = page.locator('#detailBody button.back', { hasText: 'افتح على فيسبوك' });
   await expect(fallback).toBeVisible();
   await fallback.click();
