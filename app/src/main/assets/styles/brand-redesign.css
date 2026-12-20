@@ -85,3 +85,53 @@ header .soc{display:flex;flex-wrap:wrap;gap:8px}
 .cbtn .ctx b{display:block}
 .cbtn .ctx small{display:block}
 @media(max-width:480px){header .soc{gap:6px}.official-site svg{width:15px;height:15px}}
+
+/* Distinct public section experiences */
+#detail[data-view]{overflow:hidden}
+#detail .screen-hero{position:relative;isolation:isolate;overflow:hidden;margin:0 0 18px;padding:20px 18px;border:1px solid #ead9b0;border-radius:16px;background:linear-gradient(115deg,#fff8e8,#fff 68%);text-align:right}
+#detail .screen-hero:after{content:"";position:absolute;z-index:-1;left:-18px;bottom:-42px;width:132px;height:132px;border:17px solid #d7192010;border-radius:50%}
+#detail .screen-hero span{display:inline-block;color:#a80e16;font-size:12px;font-weight:900;letter-spacing:.02em}
+#detail .screen-hero p{margin:6px 0 0;color:#655d55;font-size:13px;line-height:1.8}
+#detail[data-view="governor"] .items,
+#detail[data-view="departments"] .items,
+#detail[data-view="centers"] .items,
+#detail[data-view="areas"] .items,
+#detail[data-view="secretariats"] .items,
+#detail[data-view="deputies"] .items,
+#detail[data-view="council"] .items{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+#detail[data-view="governor"] .pc,
+#detail[data-view="departments"] .pc,
+#detail[data-view="centers"] .pc,
+#detail[data-view="areas"] .pc,
+#detail[data-view="secretariats"] .pc,
+#detail[data-view="deputies"] .pc,
+#detail[data-view="council"] .pc{position:relative;min-height:150px;justify-content:center;gap:9px;padding:20px 14px;border-radius:17px;background:linear-gradient(160deg,#fff,#fffaf1)}
+#detail[data-view="departments"] .pc.click{cursor:pointer}
+#detail[data-view="departments"] .pc.click:after,
+#detail[data-view="centers"] .pc.click:after,
+#detail[data-view="areas"] .pc.click:after{content:"عرض التفاصيل ←";display:block;margin-top:5px;color:#a80e16;font-size:12px;font-weight:800}
+#detail[data-view="news"] .actc,
+#detail[data-view="events"] .actc,
+#detail[data-view="activity"] .actc{padding:17px;border-radius:17px;box-shadow:0 5px 20px #21160d0b}
+#detail[data-view="news"] .actc h4,
+#detail[data-view="events"] .actc h4,
+#detail[data-view="activity"] .actc h4{font-size:18px;line-height:1.7;color:#211b18}
+#detail[data-view="news"] .actc .body,
+#detail[data-view="events"] .actc .body,
+#detail[data-view="activity"] .actc .body{font-size:14px;line-height:2.05;color:#49423c}
+#detail[data-view="media"] .ulogo,
+#detail[data-view="youth"] .ulogo,
+#detail[data-view="women"] .ulogo{padding:12px;border:1px solid #eee5d6;border-radius:16px;background:#fffaf1}
+#detail[data-view="youth"] .grid,
+#detail[data-view="women"] .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#detail[data-view="youth"] .grid .tile,
+#detail[data-view="women"] .grid .tile{min-height:120px;aspect-ratio:auto}
+#detail[data-view="services"] .cbtn{min-height:64px}
+#detail .items>.item.wide{grid-column:1/-1;padding:18px;border-style:dashed;background:#faf9f7;color:#6c6259;text-align:center}
+@media(max-width:480px){
+ #detail .screen-hero{padding:15px 13px;margin-bottom:14px}
+ #detail .screen-hero p{font-size:12px}
+ #detail[data-view="governor"] .items,#detail[data-view="departments"] .items,#detail[data-view="centers"] .items,#detail[data-view="areas"] .items,#detail[data-view="secretariats"] .items,#detail[data-view="deputies"] .items,#detail[data-view="council"] .items{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #detail[data-view="governor"] .pc,#detail[data-view="departments"] .pc,#detail[data-view="centers"] .pc,#detail[data-view="areas"] .pc,#detail[data-view="secretariats"] .pc,#detail[data-view="deputies"] .pc,#detail[data-view="council"] .pc{min-height:132px;padding:13px 8px}
+ #detail[data-view="news"] .actc h4,#detail[data-view="events"] .actc h4,#detail[data-view="activity"] .actc h4{font-size:16px}
+}
