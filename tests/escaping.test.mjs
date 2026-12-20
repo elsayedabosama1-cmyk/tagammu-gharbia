@@ -10,7 +10,8 @@ import vm from 'node:vm';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-const html = read('index.html');
+// الصفحة بتحمّل السكربت من app.js بعد ما اتشال الـinline (CSP صارم)
+const html = read('app.js');
 
 function sourceOf(name) {
   const start = html.indexOf(`function ${name}(`);
@@ -81,7 +82,7 @@ test('actList() escapes the permalink, the pdf path and the photo path', () => {
   assert.ok(out.includes('data-u="https://facebook.com/p/1&#39;);alert(1);//"'), out);
   assert.ok(out.includes('data-p="files/a.pdf&quot; onmouseover=&quot;alert(1)"'), out);
   assert.ok(out.includes('src="photos/b.jpg&quot; onerror=&quot;alert(1)"'), out);
-  assert.ok(out.includes('onclick="openUrl(this.dataset.u)"'), out);
+  assert.ok(out.includes('data-act="open"'), 'the permalink button dispatches through the delegated handler: ' + out);
 });
 
 test('actList() still escapes the text fields it always escaped', () => {
@@ -91,7 +92,7 @@ test('actList() still escapes the text fields it always escaped', () => {
 });
 
 test('tile() escapes the folder name it shows', () => {
-  const out = ctx.tile('<i>', '<img src=x onerror=alert(1)>', 'fol()');
+  const out = ctx.tile('<i>', '<img src=x onerror=alert(1)>', 'data-act="folder" data-ctx="home" data-path="0"');
   assert.doesNotMatch(out, /<img src=x onerror=alert\(1\)>/);
   assert.ok(out.includes('&lt;img src=x onerror=alert(1)&gt;'), out);
 });
@@ -161,7 +162,7 @@ test('every icon the page asks for exists, so no control renders an empty box', 
 test('the web page and the APK asset copy are identical', () => {
   assert.equal(
     read('app/src/main/assets/index.html'),
-    html,
+    read('index.html'),
     'index.html and app/src/main/assets/index.html drifted apart; copy the change to both'
   );
 });

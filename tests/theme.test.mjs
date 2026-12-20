@@ -151,3 +151,34 @@ test('the app opens on an identity screen, and the manifest splash is red too', 
   assert.match(splash, /@color\/party_gold/, 'the splash carries the gold line of the identity');
   assert.equal(JSON.parse(read('manifest.webmanifest')).background_color, '#d71920', 'the PWA splash background must be red');
 });
+
+test('the public page runs no inline code: the CSP can stay strict', () => {
+  for (const file of PUBLIC_FILES) {
+    const html = read(file);
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/gi)]
+      .filter((m) => !/type="application\/json"/.test(m[1]));
+    assert.deepEqual(inline.map((m) => m[0]), [], file + ' still has an inline <script>');
+    assert.doesNotMatch(html, /\son(?:click|error|change|submit|load)=/i, file + ' still has an inline handler');
+    assert.match(html, /<script src="app\.js" defer><\/script>/, file + ' must load app.js');
+    const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+    assert.match(csp, /script-src 'self';/, file + ': script-src must be self only, with no unsafe-inline');
+    assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/, file + ': script-src must not allow inline code');
+  }
+});
+
+test('the app.js the page loads is shipped in both copies and precached', () => {
+  const js = read('app.js');
+  assert.ok(js.length > 1000, 'app.js must hold the page script');
+  assert.equal(read('app/src/main/assets/app.js'), js, 'the APK copy of app.js drifted');
+  assert.match(js, /data-act/, 'the delegated handler must be part of app.js');
+  assert.match(read('sw.js'), /'\.\/app\.js'/, 'the service worker must precache app.js or the first offline visit misses it');
+});
+
+test('the network security config forbids cleartext for every host', () => {
+  const cfg = read('app/src/main/res/xml/network_security_config.xml');
+  const manifest = read('app/src/main/AndroidManifest.xml');
+  assert.match(cfg, /cleartextTrafficPermitted="false"/, 'cleartext must be refused at the platform level');
+  assert.doesNotMatch(cfg, /cleartextTrafficPermitted="true"/, 'no host may be exempted');
+  assert.doesNotMatch(cfg, /src="user"/, 'user-installed certificates must not be trusted');
+  assert.match(manifest, /android:networkSecurityConfig="@xml\/network_security_config"/, 'the manifest must point at it');
+});
