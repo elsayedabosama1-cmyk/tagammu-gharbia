@@ -22,17 +22,27 @@ DATA = os.path.join(REPO, 'data', 'public-data.json')
 PAGES = [os.path.join(REPO, 'index.html'), os.path.join(REPO, 'app', 'src', 'main', 'assets', 'index.html')]
 
 DEFAULT_MAX_AGE_HOURS = 6
+# صفحة حزب التجمع بالغربية. أي ملف بيقول page_id تاني بيترفض، عشان ملف صفحة
+# غلط مايتحولش لـ«مفيش تغيير» على صفحتنا.
+EXPECTED_PAGE_ID = '1171295809393770'
+CLOCK_SKEW = datetime.timedelta(minutes=5)
 
 
 class SyncReadError(Exception):
     """القراءة من الصفحة فشلت أو مش مثبتة، فمينفعش نعتبر الحالة «مفيش تغيير»."""
 
 
-def parse_when(ts):
+def normalize_ts(ts):
+    """Graph بيبعت +0000 من غير نقطتين، وfromisoformat قبل 3.11 بيرفضها."""
+    ts = ts.strip().replace('Z', '+00:00')
+    return re.sub(r'([+-]\d{2})(\d{2})$', r'\1:\2', ts)
+
+
+def parse_when(ts, label='retrieved_at/fetched_at'):
     if not ts or not isinstance(ts, str):
-        raise SyncReadError('مفيش retrieved_at/fetched_at في الملف، فمش مثبت إن القراءة حصلت دلوقتي')
+        raise SyncReadError('مفيش %s في الملف، فمش مثبت إن القراءة حصلت دلوقتي' % label)
     try:
-        when = datetime.datetime.fromisoformat(ts.strip().replace('Z', '+00:00'))
+        when = datetime.datetime.fromisoformat(normalize_ts(ts))
     except Exception:
         raise SyncReadError('تاريخ القراءة مش مفهوم: %r' % (ts,))
     if when.tzinfo is None:
@@ -40,32 +50,75 @@ def parse_when(ts):
     return when
 
 
-def validate_dump(raw, max_age_hours=DEFAULT_MAX_AGE_HOURS, now=None):
-    """يتأكد إن الملف دليل على قراءة ناجحة حديثة، ويرجّع البوستات."""
+def check_post(post, now, expected_page_id):
+    if not isinstance(post, dict):
+        raise SyncReadError('بوست مش كائن: %r' % (post,))
+    pid = post.get('id')
+    if not isinstance(pid, str) or not pid.strip():
+        raise SyncReadError('بوست بدون id ثابت')
+    if expected_page_id and expected_page_id not in pid:
+        raise SyncReadError('البوست %s مش تابع للصفحة %s' % (pid, expected_page_id))
+    created = post.get('created_time')
+    if not isinstance(created, str) or not created.strip():
+        raise SyncReadError('البوست %s بدون created_time' % pid)
+    try:
+        when = datetime.datetime.fromisoformat(normalize_ts(created))
+    except Exception:
+        raise SyncReadError('تاريخ بوست مش مفهوم في %s: %r' % (pid, created))
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    if when - now > CLOCK_SKEW:
+        raise SyncReadError('البوست %s بتاريخ في المستقبل: %s' % (pid, created))
+    if post.get('message') is not None and not isinstance(post.get('message'), str):
+        raise SyncReadError('نص البوست %s مش نص' % pid)
+    link = post.get('permalink_url')
+    if link:
+        if not isinstance(link, str) or not link.startswith('https://'):
+            raise SyncReadError('رابط البوست %s مش https' % pid)
+        host = link.split('/')[2].lower() if link.count('/') >= 2 else ''
+        if not (host == 'facebook.com' or host.endswith('.facebook.com')):
+            raise SyncReadError('رابط البوست %s من دومين غير فيسبوك: %s' % (pid, host))
+
+
+def validate_dump(raw, max_age_hours=DEFAULT_MAX_AGE_HOURS, now=None, expected_page_id=EXPECTED_PAGE_ID):
+    """يتأكد إن الملف دليل على قراءة ناجحة حديثة من الصفحة الصح، ويرجّع البوستات."""
     if not isinstance(raw, dict):
-        raise SyncReadError('الملف قائمة بوستات من غير أي بيانات عن القراءة (page_id/retrieved_at/count)')
-    if not raw.get('page_id'):
+        raise SyncReadError('الملف قائمة بوستات من غير أي بيانات عن القراءة (page_id/retrieved_at/count/http_status)')
+    page_id = raw.get('page_id')
+    if not page_id:
         raise SyncReadError('مفيش page_id في الملف')
+    if expected_page_id and str(page_id) != str(expected_page_id):
+        raise SyncReadError('الملف من صفحة %s والمتوقع %s' % (page_id, expected_page_id))
     status = raw.get('http_status')
-    if status is not None and str(status) != '200':
+    if status is None:
+        raise SyncReadError('مفيش http_status في الملف، فمش مثبت إن Graph رد بنجاح')
+    if str(status) != '200':
         raise SyncReadError('Graph رجع http_status %s' % (status,))
     when = parse_when(raw.get('retrieved_at') or raw.get('fetched_at'))
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    if when - now > CLOCK_SKEW:
+        raise SyncReadError('تاريخ القراءة في المستقبل: %s' % (when.isoformat(),))
     age_hours = (now - when).total_seconds() / 3600.0
     if age_hours > max_age_hours:
         raise SyncReadError('القراءة قديمة: اتعملت قبل %.1f ساعة (الحد %s ساعة)' % (age_hours, max_age_hours))
+    if 'count' not in raw:
+        raise SyncReadError('مفيش count في الملف، فمش مثبت إن الملف كامل')
+    declared = raw.get('count')
+    if isinstance(declared, bool) or not isinstance(declared, int):
+        raise SyncReadError('count لازم يكون رقم صحيح: %r' % (declared,))
     posts = raw.get('posts')
     if posts is None:
         posts = raw.get('data')
     if not isinstance(posts, list) or not posts:
         raise SyncReadError('Graph رجع صفر بوست')
-    if raw.get('count') is not None:
-        try:
-            declared = int(raw['count'])
-        except Exception:
-            raise SyncReadError('count مش رقم: %r' % (raw.get('count'),))
-        if declared != len(posts):
-            raise SyncReadError('count بيقول %d والملف فيه %d بوست' % (declared, len(posts)))
+    if declared != len(posts):
+        raise SyncReadError('count بيقول %d والملف فيه %d بوست' % (declared, len(posts)))
+    seen = set()
+    for post in posts:
+        check_post(post, now, expected_page_id)
+        if post['id'] in seen:
+            raise SyncReadError('البوست %s مكرر في الملف' % post['id'])
+        seen.add(post['id'])
     return posts
 
 
@@ -144,10 +197,11 @@ def main(argv):
     if not posts:
         print('READ FAILED: كل البوستات الراجعة اتفلترت (مفيش message ولا created_time)')
         return 2
+    if dropped:
+        print('READ FAILED: %d بوست في الملف ناقص بيانات (message/created_time) — الملف مش سليم' % dropped)
+        return 2
     newest = posts[0].get('created_time') or ''
     print('OK: قراءة ناجحة من الصفحة %s، %d بوست، أحدث بوست %s' % (raw.get('page_id'), len(posts), newest))
-    if dropped:
-        print('ملاحظة: %d بوست اتفلتر (مفيش رسالة ولا تاريخ)' % dropped)
     if check_only:
         return 0
 
