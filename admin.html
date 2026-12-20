@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b1f3a">
 <title>لوحة إدارة – التجمع الغربية</title>
@@ -117,7 +119,7 @@ async function mergeLatest(){
   return clash;
 }
 async function login(t){
-  TOK=t;busy(true);
+  TOK=t;busy(true);$('#go').disabled=true;$('#lerr').textContent='';
   try{
     const rp=await gh('GET','');
     if(!rp.permissions||!rp.permissions.push)throw{msg:'المفتاح لا يملك صلاحية الكتابة (Contents: Read and write)'};
@@ -125,7 +127,7 @@ async function login(t){
     try{sessionStorage.setItem('adminTok',t)}catch(e){}
     $('#login').hidden=true;$('#app').hidden=false;$('#out').hidden=false;drawTabs();drawPane();mark(false);
   }catch(e){TOK=null;$('#lerr').textContent='تعذّر الدخول: '+(e.status===401?'المفتاح غير صحيح أو منتهي':(e.msg||e.message||''))}
-  busy(false);
+  busy(false);$('#go').disabled=false;
 }
 
 /* ---------- photos ---------- */
@@ -326,7 +328,7 @@ async function save(){
   }catch(e){DB.version=Math.max(0,(DB.version||1)-1);fail(e)}
   busy(false);
 }
-$('#go').addEventListener('click',()=>{const t=$('#tok').value.trim();if(t)login(t)});
+$('#go').addEventListener('click',()=>{const t=$('#tok').value.trim();if(!t){$('#lerr').textContent='اكتب المفتاح الأول';return}$('#lerr').textContent='';login(t)});
 $('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 $('#save').addEventListener('click',save);
 $('#out').addEventListener('click',()=>{if(dirty&&!confirm('فيه تغييرات غير محفوظة. تخرج؟'))return;try{sessionStorage.removeItem('adminTok')}catch(e){}dirty=false;location.reload()});
