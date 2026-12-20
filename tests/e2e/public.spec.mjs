@@ -54,7 +54,7 @@ test('post links and PDF buttons open the exact URL in the data', async ({ page 
   expect(await page.evaluate(() => window.__opened)).toEqual([expected]);
 
   await page.locator('#detail > button.back').click();
-  await page.locator('#home .tile').filter({ hasText: 'اللائحه' }).first().click();
+  await page.locator('#home .tile').filter({ hasText: 'اللائحة' }).first().click();
   const pdf = page.locator('#detailBody button.pdfb').first();
   await expect(pdf).toBeVisible();
   const path = await pdf.getAttribute('data-p');
