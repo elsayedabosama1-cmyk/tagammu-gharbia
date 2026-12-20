@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- كل الشبكة https بس. مفيش استثناء لأي نطاق، ومفيش شهادات مستخدم مقبولة.
+     ده بيثبت قاعدة usesCleartextTraffic=false على مستوى النظام، مش على مستوى الـWebView بس. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>
