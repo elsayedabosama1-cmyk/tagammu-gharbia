@@ -123,7 +123,10 @@ test('a batch of photos is committed once, on a checked ref', async ({ page }) =
     { name: 'b.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG },
   ]);
   await expect.poll(() => mock.state.calls.filter((c) => c === 'POST /git/blobs').length).toBe(2);
-  expect(mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main')).toHaveLength(1);
+  // الـref بيتحدّث بعد الـcommit، فبنستنى الحدث نفسه بدل ما نقراه بدري.
+  await expect.poll(() => mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main').length).toBe(1);
+  await page.waitForTimeout(300);
+  expect(mock.state.calls.filter((c) => c === 'PATCH /git/ref/heads/main'), 'the batch must be committed once, not twice').toHaveLength(1);
 });
 
 test('a PDF over 20 MB is refused before it is uploaded', async ({ page }) => {

@@ -118,3 +118,20 @@ test('the public page allows the Facebook embed frame and nothing wider', () => 
   assert.doesNotMatch(frame, /\*|https:\s|https:$/, 'frame-src must name the exact hosts');
   assert.match(csp, /object-src 'none'/);
 });
+
+test('an APK is built for review on every branch, and a pull request never publishes', () => {
+  const yml = read('.github/workflows/build-apk.yml');
+  assert.match(yml, /pull_request:/, 'a pull request must produce an APK artifact for review');
+  assert.match(yml, /head\.repo\.full_name == github\.repository/, 'fork PRs have no secrets and must be skipped, not failed');
+  assert.match(yml, /name: apk-\$\{\{ github\.run_number \}\}/, 'the artifact must be named after the run');
+  const publish = yml.slice(yml.indexOf('Publish to the existing release'));
+  assert.match(publish, /if: github\.event_name == 'push' \|\| inputs\.publish/, 'a PR or a manual build must never publish');
+  assert.doesNotMatch(publish, /pull_request/, 'no publish path may be reachable from a pull request');
+});
+
+test('the device checklist for the APK exists and is not empty', () => {
+  const doc = read('docs/apk-device-test.md');
+  assert.match(doc, /زر الرجوع/, 'it must list Android back navigation');
+  assert.match(doc, /وضع الطيران/, 'it must list the offline case');
+  assert.match(doc, /مفيش تمرير أفقي/, 'it must list the small-screen overflow case');
+});
