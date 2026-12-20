@@ -1,0 +1,20 @@
+:root{--navy:#171717;--blue:#292929;--gold:#e6b526;--red:#d71920;--paper:#f7f7f5;--ink:#171717;--line:#e8e2dc}
+body{background:linear-gradient(180deg,#fff,#f5f3f0);color:var(--ink)}
+header{background:linear-gradient(115deg,#a80e16,#d71920 55%,#8e0d13);border-bottom:5px solid var(--gold);box-shadow:0 6px 18px #65090d18}
+button{background:var(--red);border-radius:11px;font-weight:700}
+button.sm{background:#f5f1eb;color:#242424;border:1px solid #e6ded5}
+button.danger{background:#fff0ef;color:#b10f18}
+button.add{background:var(--gold);color:#171717}
+header button{background:#ffffff20;color:#fff}
+#login,.sec,details.it{border:1px solid #e8e1d9;box-shadow:0 5px 18px #21160d0a;border-radius:16px}
+#login h2,.sec h3{color:#1c1c1c}
+.sec h3{border-right-color:var(--red)}
+nav{background:#fff;border-bottom:2px solid var(--gold);box-shadow:0 3px 12px #21160d08}
+nav button{background:#f4f1ed;color:#292929}
+nav button.on{background:var(--red);color:#fff}
+input[type=text],input[type=password],textarea,select{border-color:#ded7cf;background:#fff}
+input:focus,textarea:focus,select:focus{outline:3px solid #d7192020;border-color:var(--red)}
+#bar{border-top:2px solid var(--gold);box-shadow:0 -4px 18px #21160d0c}
+#bar button{background:var(--red)}
+#toast{background:#171717;border-color:var(--gold)}
+#busy{color:var(--red)}
