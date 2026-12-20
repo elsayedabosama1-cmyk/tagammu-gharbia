@@ -72,3 +72,16 @@ footer{background:#171717;color:#f4df9c;border-top:4px solid var(--gold);margin-
 #hFoot:before{content:"";display:block;width:54px;height:3px;background:var(--gold);margin:0 auto 12px;border-radius:4px}
 @media(max-width:480px){.home-intro{padding:19px 14px 13px;gap:8px}.intro-mark{width:73px;height:73px}.intro-mark span{font-size:31px}.intro-mark small{font-size:8px}.intro-copy h2{font-size:19px}.intro-copy p{font-size:11px}.intro-meta{font-size:10px;gap:6px}.home-section-head{padding:0 14px}.home-section-head h2{font-size:17px}.home-section-note{font-size:10px}}
 @media(min-width:700px){.home-intro{padding-top:30px;padding-bottom:24px}.intro-mark{width:112px;height:112px}.intro-mark span{font-size:48px}}
+
+
+.official-site{background:#fff!important;color:#a80e16!important}
+.official-site svg{width:18px;height:18px;flex:none}
+header .soc{display:flex;flex-wrap:wrap;gap:8px}
+.cwrap{display:grid;gap:10px}
+.cbtn{width:100%;text-align:right;display:flex;align-items:center;gap:12px;padding:13px}
+.cbtn .cic{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px}
+.cbtn .cic svg{width:22px;height:22px}
+.cbtn .ctx{flex:1;min-width:0}
+.cbtn .ctx b{display:block}
+.cbtn .ctx small{display:block}
+@media(max-width:480px){header .soc{gap:6px}.official-site svg{width:15px;height:15px}}
