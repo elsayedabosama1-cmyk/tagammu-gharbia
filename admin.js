@@ -16,6 +16,13 @@ const btn=(t,f,c)=>h('button',{type:'button',class:c||'sm',on:{click:f}},t);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
 function busy(b){$('#busy').style.display=b?'flex':'none'}
 function fail(e){const m=e.status===401?'المفتاح غير صالح أو منتهي':e.status===403?(/rate limit|secondary|abuse/i.test(e.msg||'')?'GitHub حدّ سرعة الرفع، استنى دقيقة وجرّب تاني (ارفع صور أقل في المرة)':'المفتاح لا يملك صلاحية كافية'+(e.msg?' ('+e.msg+')':'')):e.status===404?'لم يتم العثور على الملف أو المستودع':(e.msg||e.message||'حدث خطأ');alert('تعذّر التنفيذ: '+m)}
+function offerRetry(msg,again){
+  const bar=$('#retry');if(!bar)return;
+  $('#retrymsg').textContent=msg;
+  const b=$('#retrygo');
+  b.onclick=()=>{bar.hidden=true;b.disabled=true;Promise.resolve(again()).finally(()=>{b.disabled=false})};
+  bar.hidden=false;
+}
 function mark(on=true){dirty=on;const s=$('#st');s.textContent=on?'تغييرات غير محفوظة':'محفوظ';s.className=on?'dirty':''}
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 /* ---------- عمر الجلسة ---------- */
@@ -40,7 +47,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)armIdle()}
 
 async function gh(method,path,body,_try){
   _try=_try||0;
-  const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+(path?'/'+path:''),{method,headers:{Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  let r;
+  try{
+    r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+(path?'/'+path:''),{method,headers:{Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  }catch(net){
+    // انقطاع الشبكة: القراءة بس هي اللي بتتعاد لوحدها. أي كتابة (حفظ/رفع/حذف)
+    // عمرها ما بتتعاد تلقائيًا، لأن الطلب ممكن يكون نجح والسيرفر مردّش.
+    if(method==='GET'&&_try<2){await new Promise(z=>setTimeout(z,[400,1200][_try]));return gh(method,path,body,_try+1)}
+    const e=new Error('تعذّر الوصول للسيرفر');e.network=true;e.method=method;throw e;
+  }
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;try{e.msg=(await r.json()).message}catch(_){}
     if((r.status===403||r.status===429)&&/rate limit|secondary|abuse|retry/i.test(e.msg||'')&&_try<3){const w=(parseInt(r.headers.get('retry-after'))||20)*1000;await new Promise(z=>setTimeout(z,Math.min(w,60000)));return gh(method,path,body,_try+1)}
     if((r.status===401||r.status===403)&&TOK&&!/rate limit|secondary|abuse/i.test(e.msg||'')){lockPanel('المفتاح مرفوض أو انتهت صلاحيته ('+r.status+'). ادخل تاني بمفتاح جديد.');e.locked=true}
@@ -164,7 +179,7 @@ function photosField(label,obj,k){
     try{for(let i=0;i<fs.length;i+=25){const part=fs.slice(i,i+25),base=i;
       const rs=await uploadBatch(part,c=>{cnt.textContent='جاري رفع الصور: '+(base+c)+' من '+fs.length+' ... متقفلش الصفحة'});
       rs.forEach(r=>{PREV[r.path]=r.url;(obj.photos=obj.photos||[]).push(r.path);tot++});sync();if(!obj.photos)obj.photos=[];draw();mark()}}
-    catch(e){fail(e);if(tot)alert('اترفع '+tot+' صورة قبل الخطأ. شوف اللي اتضاف وكمّل الباقي.');draw()}
+    catch(e){if(e.network)offerRetry('رفع الصور ما وصلش للسيرفر. اللي اترفع قبل الانقطاع ظاهر تحت — كمّل الباقي بإيدك.',()=>inp.dispatchEvent(new Event('change')));fail(e);if(tot)alert('اترفع '+tot+' صورة قبل الخطأ. شوف اللي اتضاف وكمّل الباقي.');draw()}
     inp.value='';busy(false)});
   draw();box.append(cnt,row,inp);return box;
 }
@@ -184,7 +199,7 @@ function pdfField(label,obj,k){
       const path='files/'+randName()+'.'+ext;
       await gh('PUT','contents/'+path,{message:'Add pdf',content:d.split(',')[1],branch:BRANCH});
       obj[k]=path;obj.pdfName=f.name;upd();mark();toast('تم رفع الملف');
-    }catch(e){fail(e)}
+    }catch(e){if(e.network)offerRetry('رفع الملف ما وصلش للسيرفر. جرّب ترفعه تاني بإيدك.',()=>inp.dispatchEvent(new Event('change')));fail(e)}
     busy(false);
   });
   upd();
@@ -338,7 +353,11 @@ async function save(){
       drawPane();
     }
     SHA=r.content.sha;snap(DB);mark(false);toast('تم الحفظ. التغييرات بتظهر في التطبيق خلال دقائق.');
-  }catch(e){DB.version=Math.max(0,(DB.version||1)-1);fail(e)}
+  }catch(e){
+    DB.version=Math.max(0,(DB.version||1)-1);
+    if(e.network)offerRetry('الحفظ ما وصلش للسيرفر. التغييرات لسه في الصفحة — جرّب تاني بإيدك.',save);
+    fail(e);
+  }
   busy(false);
 }
 $('#go').addEventListener('click',()=>{const t=$('#tok').value.trim();if(!t){$('#lerr').textContent='اكتب المفتاح الأول';return}$('#lerr').textContent='';login(t)});

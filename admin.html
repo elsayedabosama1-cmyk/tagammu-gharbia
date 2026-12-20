@@ -49,6 +49,10 @@ details.it[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 .err{color:var(--red);margin-top:10px;font-size:14px}
 .hint{font-size:13px;color:#5f5a56;line-height:1.8;margin:0 0 12px}
 [hidden]{display:none!important}
+#retry{position:fixed;inset:auto 12px 96px 12px;background:#fff;border:2px solid var(--red);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px #8e1b1f26;z-index:25}
+#retry span{flex:1;font-size:13.5px;line-height:1.7;color:var(--ink)}
+#retry button{background:var(--red);color:#fff;font-weight:700;white-space:nowrap}
+#retry[hidden]{display:none!important}
 #pubwarn{background:#fdf3d8;border:1px solid #e6c877;color:#5c4a12;border-radius:12px;padding:10px 12px;margin:12px;font-size:13.5px;line-height:1.8}
 .pubnote{display:block;color:#8a6d1f;font-size:12.5px;margin-top:4px}
 .cfrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
@@ -80,6 +84,7 @@ details.it[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
   <main id="pane"></main>
   <div id="bar"><span id="st">لا توجد تغييرات</span><button id="save">حفظ ونشر</button></div>
 </div>
+<div id="retry" hidden><span id="retrymsg"></span><button id="retrygo" type="button">حاول تاني</button></div>
 <div id="toast"></div>
 <div id="busy">جارٍ التنفيذ…</div>
 
