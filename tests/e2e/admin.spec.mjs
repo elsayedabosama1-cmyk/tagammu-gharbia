@@ -159,3 +159,28 @@ test('an idle panel locks itself', async ({ page }) => {
   await expect(page.locator('#login')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('adminTok'))).toBeNull();
 });
+
+
+test('an html file cannot be uploaded into the public repository', async ({ page }) => {
+  await login(page);
+  await page.locator('#tabs button', { hasText: 'الأقسام' }).click();
+  await page.locator('#pane details.it').first().evaluate((el) => { el.open = true; });
+  const input = page.locator('#pane input[type=file][accept*="pdf"]').first();
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  await input.setInputFiles({ name: 'evil.html', mimeType: 'text/html', buffer: Buffer.from('<script>alert(1)</script>') });
+  await expect.poll(() => dialogs.join(' ')).toContain('غير مسموح');
+  expect((mock.state.uploads || []).filter((u) => u.startsWith('/contents/files/'))).toHaveLength(0);
+});
+
+test('a file whose content does not match its extension is refused', async ({ page }) => {
+  await login(page);
+  await page.locator('#tabs button', { hasText: 'الأقسام' }).click();
+  await page.locator('#pane details.it').first().evaluate((el) => { el.open = true; });
+  const input = page.locator('#pane input[type=file][accept*="pdf"]').first();
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  await input.setInputFiles({ name: 'not-really.pdf', mimeType: 'application/pdf', buffer: Buffer.from('this is plain text, not a pdf') });
+  await expect.poll(() => dialogs.join(' ')).toContain('مش مطابق');
+  expect((mock.state.uploads || []).filter((u) => u.startsWith('/contents/files/'))).toHaveLength(0);
+});

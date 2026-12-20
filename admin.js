@@ -114,8 +114,13 @@ function randName(){try{if(crypto.randomUUID)return crypto.randomUUID().replace(
 async function headHex(file,n){const b=new Uint8Array(await file.slice(0,n).arrayBuffer());return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
 const IMG_SIG=['ffd8ff','89504e47','47494638','52494646'];
 function checkImage(file){if(file.size>MAX_IMG)throw new Error('الصورة أكبر من 10 ميجا. صغّرها وجرّب تاني.');return headHex(file,4).then(h=>{if(!IMG_SIG.some(x=>h.startsWith(x)))throw new Error('الملف ده مش صورة معروفة (JPG أو PNG أو GIF أو WebP).')})}
+const DOC_EXT=['pdf','doc','docx','xls','xlsx','ppt','pptx'];
 const DOC_SIG={pdf:['25504446'],docx:['504b0304'],xlsx:['504b0304'],pptx:['504b0304'],doc:['d0cf11e0a1b11ae1'],xls:['d0cf11e0a1b11ae1'],ppt:['d0cf11e0a1b11ae1']};
-async function checkDoc(file,ext){const want=DOC_SIG[ext];if(!want)return;const h=await headHex(file,8);if(!want.some(x=>h.startsWith(x)))throw new Error('محتوى الملف مش مطابق لامتداده ('+ext+'). ارفع الملف الصح.')}
+async function checkDoc(file,ext){
+  /* أي امتداد غير القايمة دي مرفوض: ملف .html أو .svg في المستودع بيتقدم من نفس
+     الأصل، يعني يقدر يشغّل كود في سياق الموقع نفسه. */
+  if(!DOC_EXT.includes(ext))throw new Error('نوع الملف غير مسموح. المسموح: '+DOC_EXT.join('، '));
+  const want=DOC_SIG[ext];const h=await headHex(file,8);if(!want.some(x=>h.startsWith(x)))throw new Error('محتوى الملف مش مطابق لامتداده ('+ext+'). ارفع الملف الصح.')}
 
 /* ---------- photos ---------- */
 function resize(file,max=800){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,hh=im.naturalHeight;const s=Math.min(1,max/Math.max(w,hh));w=Math.round(w*s);hh=Math.round(hh*s);const c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(im,0,0,w,hh);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>rej(new Error('تعذّر قراءة الصورة'));im.src=u})}

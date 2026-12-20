@@ -91,6 +91,19 @@ test('the Android wrapper keeps its allowlist and its privacy defaults', () => {
   assert.match(manifest, /android:usesCleartextTraffic="false"/, 'cleartext traffic must stay off');
 });
 
+test('the panel only accepts document types that cannot run as a page on this origin', () => {
+  const js = read('admin.js');
+  const allow = (js.match(/const DOC_EXT=\[([^\]]+)\]/) || [])[1] || '';
+  assert.match(allow, /'pdf'/);
+  assert.doesNotMatch(allow, /html|svg|js|xml/, 'an uploaded .html/.svg would be served from this origin');
+  assert.match(js, /نوع الملف غير مسموح/, 'an unknown extension must be refused, not uploaded');
+});
+
+test('sub-frames are limited to the same allowlist as the main frame', () => {
+  const java = read('app/src/main/java/org/tagammu/gharbia/MainActivity.java');
+  assert.match(java, /isForMainFrame\(\)\) \{[\s\S]{0,400}hostAllowed/, 'an inner frame must be checked against the allowlist too');
+});
+
 test('the service worker never caches the admin panel', () => {
   const sw = read('sw.js');
   assert.match(sw, /admin\.html/, 'the panel must be excluded from the cache');

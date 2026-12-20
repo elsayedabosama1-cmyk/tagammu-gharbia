@@ -146,3 +146,18 @@ test('the footer shows which data version the visitor is looking at', async ({ p
   await expect(page.locator('#verNum')).toHaveText(String(DATA.version));
   await expect(page.locator('#verDate')).toHaveText(DATA.updated);
 });
+
+
+test('when the page is embeddable the iframe shows and the fallback still opens the page', async ({ page }) => {
+  const withEmbed = clone(DATA);
+  withEmbed.socialEmbed = { party: 'https://www.facebook.com/TPOfM', deputy: 'https://www.facebook.com/mpabelal' };
+  await page.unroute('https://raw.githubusercontent.com/**');
+  await servePublicData(page, withEmbed);
+  await page.goto('/index.html');
+  await page.locator('header .soc button.fb').first().click();
+  await expect(page.locator('#detailBody iframe')).toBeVisible();
+  const fallback = page.locator('#detailBody button.back', { hasText: 'افتح على فيسبوك' });
+  await expect(fallback).toBeVisible();
+  await fallback.click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.party.canonical]);
+});

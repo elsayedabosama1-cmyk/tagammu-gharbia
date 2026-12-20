@@ -50,7 +50,13 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (!r.isForMainFrame()) return true;
+                if (!r.isForMainFrame()) {
+                    // الإطار الجوّاني (زي إطار فيسبوك) مسموح بس من نطاق معروف،
+                    // وأي إطار تاني بيتقفل قبل ما يحمّل.
+                    Uri inner = r.getUrl();
+                    String innerHost = inner.getHost() == null ? "" : inner.getHost().toLowerCase(Locale.ROOT);
+                    return !hostAllowed(innerHost);
+                }
                 return openOutside(r.getUrl());
             }
 

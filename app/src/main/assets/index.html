@@ -110,7 +110,7 @@ let LAST=null,REMOTE=false;
 const BASE='https://raw.githubusercontent.com/elsayedabosama1-cmyk/tagammu-gharbia/main/';
 const DATA_URL=BASE+'data/public-data.json';
 function okData(x){return x&&Array.isArray(x.departments)&&Array.isArray(x.secretariats)&&typeof x.version==='number'}
-function applyData(x){DB=x;REMOTE=true;if(!document.getElementById('detail').classList.contains('hidden')&&LAST){const y=window.scrollY;REFRESH=true;try{LAST()}finally{REFRESH=false}window.scrollTo(0,y)}else init()}
+function applyData(x){DB=x;REMOTE=true;applyVersion();if(!document.getElementById('detail').classList.contains('hidden')&&LAST){const y=window.scrollY;REFRESH=true;try{LAST()}finally{REFRESH=false}window.scrollTo(0,y)}else init()}
 (function(){try{const c=JSON.parse(localStorage.getItem('dbCache')||'null');if(okData(c)&&c.version>=DB.version){DB=c;REMOTE=true}}catch(e){}
 if(!navigator.onLine&&!REMOTE)return;
 fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(x=>{if(!okData(x)||x.version<DB.version)return;try{localStorage.setItem('dbCache',JSON.stringify(x))}catch(e){}if(JSON.stringify(x)!==JSON.stringify(DB)||!REMOTE)applyData(x)}).catch(()=>{})})();
