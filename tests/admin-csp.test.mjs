@@ -6,12 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const js = readFileSync(new URL('../admin.js', import.meta.url), 'utf8');
 const csp = (admin.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
 const directive = (name) =>
   csp.split(';').map((s) => s.trim()).find((s) => s === name || s.startsWith(name + ' ')) || '';
 
 test('the uploader still reads the picked file through a blob URL', () => {
-  assert.match(admin, /URL\.createObjectURL\(/, 'resize() must read the file through a blob: URL');
+  assert.match(js, /URL\.createObjectURL\(/, 'resize() must read the file through a blob: URL');
 });
 
 test('the CSP allows blob: images', () => {
@@ -24,4 +25,16 @@ test('allowing blob: did not loosen scripts, objects or connections', () => {
   assert.match(directive('default-src'), /'self'/);
   assert.match(directive('connect-src'), /api\.github\.com/);
   assert.doesNotMatch(directive('connect-src'), /\*/);
+});
+
+test('no inline script is left in the page, so script-src can stay strict', () => {
+  assert.doesNotMatch(admin, /<script(?![^>]*\bsrc=)[^>]*>/i, 'an inline <script> would force unsafe-inline back');
+  assert.match(admin, /<script src="admin\.js"/, 'the panel script must load from admin.js');
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/, 'script-src must not allow inline code');
+});
+
+test('the panel is not cacheable and refuses to run inside a frame', () => {
+  const js = readFileSync(new URL('../admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /http-equiv="Cache-Control" content="no-store"/, 'the panel must ask not to be cached');
+  assert.match(js, /window\.top !== window\.self/, 'the panel must refuse to run framed');
 });
