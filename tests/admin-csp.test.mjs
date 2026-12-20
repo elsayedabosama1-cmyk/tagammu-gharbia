@@ -38,3 +38,11 @@ test('the panel is not cacheable and refuses to run inside a frame', () => {
   assert.match(admin, /http-equiv="Cache-Control" content="no-store"/, 'the panel must ask not to be cached');
   assert.match(js, /window\.top !== window\.self/, 'the panel must refuse to run framed');
 });
+
+test('the panel warns that every upload is public, and locks itself when idle', () => {
+  assert.match(admin, /id="pubwarn"/, 'the panel must carry a visible warning that uploads are public');
+  assert.match(admin, /مستودع الموقع العام/, 'the warning must say the content lands in a public repository');
+  assert.match(js, /IDLE_MS\s*=\s*15\s*\*\s*60\s*\*\s*1000/, 'an idle session must expire');
+  assert.match(js, /function lockPanel/, 'expiry must clear the token and go back to the login screen');
+  assert.match(js, /r\.status===401\|\|r\.status===403/, 'a rejected token must lock the panel, not keep it open');
+});

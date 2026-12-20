@@ -18,12 +18,32 @@ function busy(b){$('#busy').style.display=b?'flex':'none'}
 function fail(e){const m=e.status===401?'المفتاح غير صالح أو منتهي':e.status===403?(/rate limit|secondary|abuse/i.test(e.msg||'')?'GitHub حدّ سرعة الرفع، استنى دقيقة وجرّب تاني (ارفع صور أقل في المرة)':'المفتاح لا يملك صلاحية كافية'+(e.msg?' ('+e.msg+')':'')):e.status===404?'لم يتم العثور على الملف أو المستودع':(e.msg||e.message||'حدث خطأ');alert('تعذّر التنفيذ: '+m)}
 function mark(on=true){dirty=on;const s=$('#st');s.textContent=on?'تغييرات غير محفوظة':'محفوظ';s.className=on?'dirty':''}
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+/* ---------- عمر الجلسة ---------- */
+const IDLE_MS=15*60*1000;let idleTimer=null;
+function lockPanel(msg){
+  try{sessionStorage.removeItem('adminTok')}catch(e){}
+  TOK=null;DB=null;SHA=null;dirty=false;clearTimeout(idleTimer);
+  const app=$('#app'),login=$('#login'),out=$('#out');
+  if(app)app.hidden=true;if(out)out.hidden=true;if(login)login.hidden=false;
+  const err=$('#lerr');if(err&&msg)err.textContent=msg;
+  const tok=$('#tok');if(tok)tok.value='';
+  busy(false);
+}
+function armIdle(){
+  clearTimeout(idleTimer);
+  if(!TOK)return;
+  idleTimer=setTimeout(()=>{lockPanel('انتهت الجلسة: ١٥ دقيقة من غير استخدام. ادخل تاني بالمفتاح.');toast('انتهت الجلسة — ادخل تاني')},IDLE_MS);
+}
+['pointerdown','keydown','input','focus'].forEach(ev=>addEventListener(ev,armIdle,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)armIdle()});
+
 
 async function gh(method,path,body,_try){
   _try=_try||0;
   const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+(path?'/'+path:''),{method,headers:{Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;try{e.msg=(await r.json()).message}catch(_){}
     if((r.status===403||r.status===429)&&/rate limit|secondary|abuse|retry/i.test(e.msg||'')&&_try<3){const w=(parseInt(r.headers.get('retry-after'))||20)*1000;await new Promise(z=>setTimeout(z,Math.min(w,60000)));return gh(method,path,body,_try+1)}
+    if((r.status===401||r.status===403)&&TOK&&!/rate limit|secondary|abuse/i.test(e.msg||'')){lockPanel('المفتاح مرفوض أو انتهت صلاحيته ('+r.status+'). ادخل تاني بمفتاح جديد.');e.locked=true}
     throw e}
   return r.json();
 }
@@ -57,7 +77,7 @@ async function login(t){
     if(!rp.permissions||!rp.permissions.push)throw{msg:'المفتاح لا يملك صلاحية الكتابة (Contents: Read and write)'};
     await load();
     try{sessionStorage.setItem('adminTok',t)}catch(e){}
-    $('#login').hidden=true;$('#app').hidden=false;$('#out').hidden=false;drawTabs();drawPane();mark(false);
+    $('#login').hidden=true;$('#app').hidden=false;$('#out').hidden=false;drawTabs();drawPane();mark(false);armIdle();
   }catch(e){TOK=null;$('#lerr').textContent='تعذّر الدخول: '+(e.status===401?'المفتاح غير صحيح أو منتهي':(e.msg||e.message||''))}
   busy(false);$('#go').disabled=false;
 }
@@ -80,7 +100,7 @@ function photoField(label,obj,k){
   const inp=h('input',{type:'file',accept:'image/*'});
   inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;busy(true);try{const r=await uploadPhoto(f);obj[k]=r.path;PREV[r.path]=r.url;upd();mark()}catch(e){fail(e)}busy(false)});
   upd();
-  return h('div',{class:'f'},h('span',{},label),img,inp,' ',btn('إزالة الصورة',()=>{delete obj[k];upd();mark()}));
+  return h('div',{class:'f'},h('span',{},label),img,inp,' ',btn('إزالة الصورة',()=>{delete obj[k];upd();mark()}),h('small',{class:'pubnote'},'الصورة دي هتبقى عامة ومتاحة لأي حد.'));
 }
 
 function photosField(label,obj,k){
@@ -118,7 +138,7 @@ function pdfField(label,obj,k){
     busy(false);
   });
   upd();
-  return h('div',{class:'f'},h('span',{},label),st,inp,' ',btn('إزالة الملف',()=>{delete obj[k];delete obj.pdfName;upd();mark()}));
+  return h('div',{class:'f'},h('span',{},label),st,inp,' ',btn('إزالة الملف',()=>{delete obj[k];delete obj.pdfName;upd();mark()}),h('small',{class:'pubnote'},'الملف ده هيبقى عام ومتاح لأي حد. متترفعش مستندات فيها بيانات أعضاء.'));
 }
 /* ---------- generic form ---------- */
 const ICONS=[['landmark','مبنى بأعمدة'],['grid','مربعات'],['building','مبنى'],['pin','موقع'],['folder','ملف'],['users','أشخاص'],['megaphone','ميكروفون صوت'],['scale','ميزان'],['mic','ميكروفون'],['flag','علم'],['venus','رمز نسائي'],['calendar','تقويم'],['newspaper','جريدة'],['clip','قائمة مهام'],['star','نجمة'],['layers','طبقات']];
@@ -263,6 +283,6 @@ async function save(){
 $('#go').addEventListener('click',()=>{const t=$('#tok').value.trim();if(!t){$('#lerr').textContent='اكتب المفتاح الأول';return}$('#lerr').textContent='';login(t)});
 $('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 $('#save').addEventListener('click',save);
-$('#out').addEventListener('click',()=>{if(dirty&&!confirm('فيه تغييرات غير محفوظة. تخرج؟'))return;try{sessionStorage.removeItem('adminTok')}catch(e){}dirty=false;location.reload()});
+$('#out').addEventListener('click',()=>{if(dirty&&!confirm('فيه تغييرات غير محفوظة. تخرج؟'))return;lockPanel('');dirty=false;location.reload()});
 try{localStorage.removeItem('adminTok')}catch(e){}
 try{const t=sessionStorage.getItem('adminTok');if(t)login(t)}catch(e){}
