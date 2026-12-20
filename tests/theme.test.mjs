@@ -128,3 +128,26 @@ test('the public page keeps its own AA pairs', () => {
   const failures = pairs.filter(([, fg, bg]) => contrast(fg, bg) < 4.5).map(([n, fg, bg]) => n + ': ' + contrast(fg, bg).toFixed(2));
   assert.deepEqual(failures, []);
 });
+
+test('the Android chrome is the party red, not the old navy status bar', () => {
+  const styles = read('app/src/main/res/values/styles.xml');
+  const colors = read('app/src/main/res/values/colors.xml');
+  assert.doesNotMatch(styles, /#0b1f3a/i, 'the status/navigation bar was navy');
+  assert.match(styles, /android:statusBarColor">@color\/party_red_deep/, 'the status bar must use the identity red');
+  assert.match(styles, /android:navigationBarColor">@color\/party_red_deep/);
+  assert.match(colors, /<color name="party_red">#D71920<\/color>/);
+  for (const hex of hexes(colors + styles)) assert.ok(!isNavy(hex), 'navy survived in the Android theme: ' + hex);
+});
+
+test('the app opens on an identity screen, and the manifest splash is red too', () => {
+  const styles = read('app/src/main/res/values/styles.xml');
+  const manifest = read('app/src/main/AndroidManifest.xml');
+  const splash = read('app/src/main/res/drawable/splash.xml');
+  assert.match(styles, /name="AppTheme\.Splash"/, 'a splash theme must exist');
+  assert.match(styles, /android:windowBackground">@drawable\/splash/);
+  assert.match(manifest, /android:theme="@style\/AppTheme\.Splash"/, 'the launching activity must use it');
+  assert.match(splash, /@color\/party_red/, 'the splash background is the party red');
+  assert.match(splash, /@mipmap\/ic_launcher/, 'the splash shows the party logo');
+  assert.match(splash, /@color\/party_gold/, 'the splash carries the gold line of the identity');
+  assert.equal(JSON.parse(read('manifest.webmanifest')).background_color, '#d71920', 'the PWA splash background must be red');
+});

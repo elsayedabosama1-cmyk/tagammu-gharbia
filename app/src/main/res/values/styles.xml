@@ -1,6 +1,11 @@
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#0b1f3a</item>
-        <item name="android:navigationBarColor">#0b1f3a</item>
+        <item name="android:statusBarColor">@color/party_red_deep</item>
+        <item name="android:navigationBarColor">@color/party_red_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <!-- شاشة الهوية: نفس الهوية الحمرا مع الشعار قبل ما الصفحة تحمّل. -->
+    <style name="AppTheme.Splash" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash</item>
     </style>
 </resources>
