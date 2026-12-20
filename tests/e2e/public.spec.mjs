@@ -141,6 +141,18 @@ test('the contact panel offers the party page, the deputy page and the official 
   expect(await page.evaluate(() => window.__opened)).toEqual([DATA.links.official.url]);
 });
 
+test('every contact row draws a real icon, and the rows do not share one', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#home .tile').filter({ hasText: 'خدمة المواطنين' }).first().click();
+  const icons = await page.$$eval('#detailBody .cbtn .cic svg', (svgs) => svgs.map((s) => ({ drawn: s.children.length, markup: s.innerHTML.trim() })));
+  expect(icons).toHaveLength(3);
+  for (const icon of icons) {
+    expect(icon.drawn).toBeGreaterThan(0);
+    expect(icon.markup.length).toBeGreaterThan(10);
+  }
+  expect(new Set(icons.map((i) => i.markup)).size).toBe(3);
+});
+
 test('the footer shows which data version the visitor is looking at', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#verNum')).toHaveText(String(DATA.version));

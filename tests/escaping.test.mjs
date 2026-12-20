@@ -145,6 +145,19 @@ test('safeUrl() keeps https and refuses every other scheme', () => {
   }
 });
 
+test('every icon the page asks for exists, so no control renders an empty box', () => {
+  const iconsBlock = html.slice(html.indexOf('const ICONS={'), html.indexOf('};', html.indexOf('const ICONS={')));
+  const defined = new Set([...iconsBlock.matchAll(/"([a-z]+)":/g)].map((m) => m[1]));
+  const asked = new Set([
+    ...[...html.matchAll(/btn\('([a-z]+)'/g)].map((m) => m[1]),
+    ...[...html.matchAll(/icon\('([a-z]+)'/g)].map((m) => m[1]),
+    ...[...html.matchAll(/tile\(ICONS\[f\.icon\]\?f\.icon:'([a-z]+)'/g)].map((m) => m[1]),
+  ]);
+  const missing = [...asked].filter((k) => !defined.has(k));
+  assert.deepEqual(missing, [], 'icons used but not defined: ' + missing.join(', '));
+  assert.ok(html.includes("ICONS[n]||ICONS.pin"), 'an unknown icon must fall back to a drawn shape, never an empty svg');
+});
+
 test('the web page and the APK asset copy are identical', () => {
   assert.equal(
     read('app/src/main/assets/index.html'),
