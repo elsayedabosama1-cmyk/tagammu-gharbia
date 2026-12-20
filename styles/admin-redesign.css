@@ -1,0 +1,72 @@
+/* هوية الحزب للوحة الإدارة: أحمر واحد أساسي، وذهبي لمحة، ورمادي دافي للمحايد.
+   الملف بيتحمّل بعد الستايل المدمج في admin.html عشان يكسب، وكل سيلكتوراته
+   مقيّدة بحاوية اللوحة (#login، #app، #tabs، #bar، header) — مفيش `button`
+   لوحدها، فمستحيل يصبغ أي زر مش بتاعه. ألوان بس: مفيش لمس لأي منطق أو قياس. */
+
+:root{
+  --navy:#8e1b1f;            /* أي استخدام قديم للكحلي بقى أحمر غامق */
+  --blue:#d71920;            /* لون الإجراء الأساسي */
+  --red:#b52328;             /* أحمر نص على خلفية فاتحة (5.66:1) */
+  --gold:#e6b526;
+  --paper:#f7f6f4;
+  --ink:#1c1a19;
+  --line:#e7e2dd;
+  --panel-red:#d71920;
+  --panel-red-dark:#a80e16;
+  --panel-red-deep:#7a1418;
+  --panel-red-text:#b52328;
+  --panel-red-soft:#fdeaea;
+  --panel-red-line:#f3c9c9;
+  --panel-neutral:#f1eeea;
+  --panel-neutral-dark:#e7e2dd;
+  --panel-muted:#5f5a56;
+  --panel-ink:#33302d;
+}
+
+body{background:var(--paper);color:var(--ink)}
+header{background:linear-gradient(115deg,var(--panel-red-deep),var(--panel-red) 55%,var(--panel-red-dark));border-bottom-color:var(--gold)}
+
+/* الأسطح والنصوص المساعدة: رمادي دافي محايد بدل الأزرق الكحلي */
+#login{background:#fff;box-shadow:0 4px 16px #8e1b1f14}
+#login h2{color:var(--panel-red-deep)}
+#login ol,#login .hint,#pane .f>span,#bar span,#busy{color:var(--panel-muted)}
+#pane details.it,#pane .sec,#tabs,#bar{background:#fff;border-color:var(--line)}
+#pane details.it>summary,#pane .sec h3,#pane .cfrow b{color:var(--panel-red-deep)}
+#pane .sec h3{border-right-color:var(--gold)}
+#bar span.dirty{color:var(--panel-red-text);font-weight:700}
+/* روابط اللوحة: كان المتصفح بيرسمها أزرق افتراضي (5.66:1 على الأبيض) */
+#login a,#pane a{color:var(--panel-red-text)}
+#toast{background:var(--panel-red-deep);border-color:var(--gold)}
+#busy{color:var(--panel-red-deep)}
+
+/* الإجراء الأساسي: أحمر مصمت + أبيض (5.16:1) */
+#login #go,#bar #save{background:var(--panel-red);color:#fff;font-weight:700}
+#login #go:hover,#bar #save:hover{background:var(--panel-red-dark)}
+
+/* خروج: زجاجي على الهيدر الأحمر، النص أبيض (≥5.16:1 على كل تدرّج الهيدر) */
+header #out{background:#ffffff1a;color:#fff;border:1px solid #ffffff8c}
+header #out:hover{background:#ffffff2e}
+
+/* التبويبات: غير النشط محايد، والنشط أحمر مصمت + أبيض */
+#tabs button{background:var(--panel-neutral);color:var(--panel-ink)}
+#tabs button:hover{background:var(--panel-neutral-dark)}
+#tabs button.on{background:var(--panel-red);color:#fff;font-weight:700}
+#tabs button.on:hover{background:var(--panel-red-dark)}
+
+/* الأزرار الثانوية (فوق/تحت/إزالة/نسختي) */
+#app button.sm{background:var(--panel-neutral);color:var(--panel-ink)}
+#app button.sm:hover{background:var(--panel-neutral-dark)}
+
+/* إضافة: إطار ذهبي على أبيض + نص أحمر غامق — مشابه للهوية، ومختلف عن الحفظ */
+#app button.add{background:#fff;border:2px solid var(--gold);color:var(--panel-red-deep);font-weight:700}
+#app button.add:hover{background:#fff8e8}
+
+/* حذف: تعبئة فاتحة ونص أحمر غامق وإطار — عمدًا مختلف عن زر الحفظ المصمت */
+#app button.danger{background:var(--panel-red-soft);border:1px solid var(--panel-red-line);color:var(--panel-red-text);font-weight:700}
+#app button.danger:hover{background:#f7d7d7;color:var(--panel-red-deep)}
+
+/* الحالة المعطّلة: واضحة ومقروءة (6.36:1) ومش شبه أي زر شغّال */
+#login #go:disabled,#app button:disabled,#bar button:disabled{background:#e9e6e2;color:#55514d;cursor:not-allowed}
+
+/* التركيز: حلقة غامقة على هالة بيضا، واضحة على أي خلفية */
+#login button:focus-visible,#app button:focus-visible,#tabs button:focus-visible,#bar button:focus-visible,header #out:focus-visible{outline:3px solid #171717;outline-offset:3px;box-shadow:0 0 0 3px #fff}
