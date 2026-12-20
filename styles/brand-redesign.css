@@ -42,3 +42,33 @@ footer{background:#171717;color:#f4df9c;border-top:4px solid var(--gold);margin-
 @media(min-width:700px){#home.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#home .tile{min-height:170px}}
 @media(max-width:480px){.hbanner{height:82px}header{padding:15px 14px 17px;gap:12px}header img{border-radius:17px}header .soc{width:100%;max-width:none}header .fb{font-size:12px;padding:9px 6px}.wrap{padding:16px 12px 24px}#home .tile{min-height:128px;border-radius:17px}.section{padding:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+
+/* Home screen information architecture */
+.hbanner{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#fff 0%,#fff8e6 42%,#f5eee4 100%);border-bottom:1px solid #e9dfd1}
+.hbanner:before{content:"٥٠";position:absolute;inset:-.28em 0 auto;text-align:center;font-family:Tahoma,Arial,sans-serif;font-size:clamp(90px,18vw,170px);line-height:1.1;font-weight:900;letter-spacing:-.08em;color:#d71920;opacity:.075}
+.hbanner:after{content:"سنة حياة حزبية  •  ٥٠ سنة تجمع";position:relative;margin-top:42px;color:#8c1118;font-weight:800;font-size:clamp(12px,2.2vw,19px);letter-spacing:.02em}
+.home-intro{max-width:1100px;margin:0 auto;padding:24px 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.intro-copy{min-width:0}
+.intro-kicker{display:inline-flex;align-items:center;gap:7px;color:#a70f17;font-size:12px;font-weight:800;letter-spacing:.02em}
+.intro-kicker:before{content:"";width:23px;height:3px;border-radius:3px;background:var(--gold)}
+.intro-copy h2{font-size:clamp(21px,3.2vw,30px);line-height:1.45;margin:6px 0 3px;color:#171717}
+.intro-copy p{margin:0;color:#665e58;font-size:clamp(12px,1.6vw,14px);line-height:1.8}
+.intro-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:11px;color:#8b191d;font-size:12px;font-weight:700}
+.intro-dot{width:4px;height:4px;border-radius:50%;background:var(--gold)}
+.intro-mark{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:92px;height:92px;border:2px solid #e5bd45;border-radius:50%;background:linear-gradient(145deg,#fff,#fff5d9);box-shadow:0 5px 16px #7b12120d;color:var(--red)}
+.intro-mark span{font-size:39px;font-weight:900;line-height:1}
+.intro-mark small{font-size:10px;font-weight:800;color:#4a4036;margin-top:4px}
+.home-section-head{max-width:1100px;margin:5px auto 12px;padding:0 18px;display:flex;align-items:end;justify-content:space-between;gap:10px}
+.home-section-head>div>span{font-size:11px;font-weight:800;color:#b01820}
+.home-section-head h2{font-size:19px;margin:2px 0 0;color:#191919}
+.home-section-note{font-size:11px;color:#837970}
+#home.grid{padding-top:2px}
+#home .tile{overflow:hidden}
+#home .tile .ico{width:56px;height:56px;border:1px solid #f1d7d0;box-shadow:inset 0 0 0 4px #fff8f6}
+#home .tile strong{display:block}
+#home .tile small{margin-top:4px;max-width:100%;font-size:11px}
+#hFoot{position:relative;line-height:1.9}
+#hFoot:before{content:"";display:block;width:54px;height:3px;background:var(--gold);margin:0 auto 12px;border-radius:4px}
+@media(max-width:480px){.home-intro{padding:19px 14px 13px;gap:8px}.intro-mark{width:73px;height:73px}.intro-mark span{font-size:31px}.intro-mark small{font-size:8px}.intro-copy h2{font-size:19px}.intro-copy p{font-size:11px}.intro-meta{font-size:10px;gap:6px}.home-section-head{padding:0 14px}.home-section-head h2{font-size:17px}.home-section-note{font-size:10px}}
+@media(min-width:700px){.home-intro{padding-top:30px;padding-bottom:24px}.intro-mark{width:112px;height:112px}.intro-mark span{font-size:48px}}
