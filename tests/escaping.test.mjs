@@ -104,6 +104,47 @@ test('render() escapes the title it shows', () => {
   assert.ok(out.includes('&lt;img src=x onerror=alert(1)&gt;'), out);
 });
 
+// pcard()/item() render every person and entity card, so they must escape too.
+const ctx2 = {
+  REMOTE: false,
+  BASE: 'https://example.test/',
+  FEM: ['سالي', 'ميرفت'],
+  AVSVG: '<svg></svg>',
+  toast() {},
+  URL,
+  document: { baseURI: 'https://example.test/index.html' },
+};
+vm.createContext(ctx2);
+vm.runInContext(
+  ['esc', 'attr', 'asset', 'pic', 'avatar', 'titled', 'pcard', 'item', 'safeUrl']
+    .map(sourceOf)
+    .filter(Boolean)
+    .join('\n'),
+  ctx2
+);
+
+test('pcard() escapes the name, the role and the sub line', () => {
+  const out = ctx2.pcard('<img src=x onerror=alert(1)>', '<img src=y onerror=alert(2)>', '<img src=z onerror=alert(3)>');
+  assert.doesNotMatch(out, /<img/i, 'a data value became a real element');
+  assert.doesNotMatch(out, /onerror="/i, 'a data value became a real attribute');
+  assert.ok(out.includes('&lt;img src=y onerror=alert(2)&gt;'), out);
+  assert.ok(out.includes('&lt;img src=x onerror=alert(1)&gt;'), out);
+  assert.ok(out.includes('&lt;img src=z onerror=alert(3)&gt;'), out);
+});
+
+test('item() escapes the title and the sub line', () => {
+  const out = ctx2.item('<img src=x onerror=alert(1)>', '<img src=y onerror=alert(2)>');
+  assert.doesNotMatch(out, /<img/i, 'a data value became a real element');
+  assert.doesNotMatch(out, /onerror="/i, 'a data value became a real attribute');
+});
+
+test('safeUrl() keeps https and refuses every other scheme', () => {
+  assert.equal(ctx2.safeUrl('https://www.facebook.com/share/abc/'), 'https://www.facebook.com/share/abc/');
+  for (const bad of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<script>alert(1)</script>', 'intent://x#Intent;end', 'file:///etc/passwd', 'content://x', '  ', null]) {
+    assert.equal(ctx2.safeUrl(bad), '', 'safeUrl must refuse ' + String(bad));
+  }
+});
+
 test('the web page and the APK asset copy are identical', () => {
   assert.equal(
     read('app/src/main/assets/index.html'),
