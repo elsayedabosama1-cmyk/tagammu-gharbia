@@ -1,0 +1,44 @@
+:root{
+ --navy:#171717;--blue:#242424;--gold:#e6b526;--red:#d71920;--paper:#f7f7f5;--ink:#171717;--line:#e8e2dc;
+ color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#fff 0,#f7f7f5 46%,#f2f0ed 100%);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+.hbanner{height:clamp(76px,18vw,148px);background-color:#fff;background-size:cover;background-position:center 42%;border-bottom:3px solid var(--gold)}
+header{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#a80e16 0%,#d71920 52%,#8e0d13 100%);color:#fff;padding:18px max(16px,calc((100% - 1100px)/2));border:0;border-bottom:5px solid var(--gold);box-shadow:0 8px 24px #5e090d20}
+header:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(135deg,transparent 55%,#ffffff12 55%,#ffffff12 57%,transparent 57%),linear-gradient(35deg,transparent 70%,#0000000c 70%);pointer-events:none}
+header img{width:clamp(68px,10vw,96px);height:clamp(68px,10vw,96px);object-fit:contain;background:#fff;border:3px solid #f0cc56;border-radius:22px;padding:4px;box-shadow:0 5px 16px #42050940}
+header h1{font-size:clamp(20px,3vw,30px);font-weight:800;letter-spacing:-.3px}
+header p{color:#fff1c7;font-size:14px;font-weight:600}
+header .soc{max-width:420px}
+header .fb{background:#fff;color:#a80e16;border:1px solid #f5d66c;border-radius:12px;min-height:42px;box-shadow:0 3px 10px #65090d22}
+header .fb:hover{background:#fff5dc}
+.admbtn{background:#ffffff20;color:#ffe28a;border:1px solid #ffffff70;box-shadow:0 3px 12px #60070a30}
+.wrap{max-width:1100px;padding:22px 16px 30px}
+#home.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#home .tile{position:relative;isolation:isolate;min-height:142px;aspect-ratio:1.18/1;border:1px solid #e8e1d9;border-bottom:4px solid var(--gold);border-radius:20px;background:linear-gradient(145deg,#fff,#fffaf0);padding:16px 12px;box-shadow:0 5px 18px #1c17120d;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+#home .tile:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:5px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,var(--red),#efb92c)}
+#home .tile:hover,#home .tile:focus-visible{transform:translateY(-3px);border-color:#e0b52d;box-shadow:0 10px 24px #9a15151a;outline:3px solid #d7192020;outline-offset:2px}
+#home .tile .ico{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 10px;border-radius:17px;background:#fff0ee;color:var(--red);font-size:30px}
+#home .tile strong{font-size:clamp(14px,2vw,17px);color:#1b1b1b;line-height:1.55}
+#home .tile small{display:block;color:#71675f;font-size:12px;line-height:1.5}
+.nbadge{background:var(--red);border:2px solid #fff;box-shadow:0 2px 7px #0002}
+.section{border:1px solid #e8e1d9;border-radius:20px;background:#fff;box-shadow:0 7px 24px #21160d0c;padding:20px}
+.section h3,#detailBody>h3{color:#1b1b1b;border-right:5px solid var(--red);padding:8px 12px 8px 0;margin-bottom:16px}
+.pc,.item,.actc,.cbtn{border:1px solid #e9e3dd;background:#fff;border-radius:15px;box-shadow:0 3px 12px #21160d08}
+.pc{padding:16px 12px}
+.pc.click:hover,.cbtn:hover{border-color:#e0b52d;background:#fffdf8}
+.pc b,.cbtn b{color:#1d1d1d}
+.av,.cic{border-color:#e4b92d}
+.cbtn .cic{background:#fff0ee;color:var(--red)}
+.cbtn .car{color:var(--red)}
+.back,.more{background:var(--red);color:#fff;border-radius:11px;font-weight:700}
+.back:hover,.more:hover{background:#a90e15}
+.pdfb{background:var(--red)}
+.fb{background:#a80e16}
+#toast{background:#171717;border:2px solid var(--gold);box-shadow:0 8px 24px #0003}
+footer{background:#171717;color:#f4df9c;border-top:4px solid var(--gold);margin-top:20px;padding:24px 12px}
+@media(min-width:700px){#home.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#home .tile{min-height:170px}}
+@media(max-width:480px){.hbanner{height:82px}header{padding:15px 14px 17px;gap:12px}header img{border-radius:17px}header .soc{width:100%;max-width:none}header .fb{font-size:12px;padding:9px 6px}.wrap{padding:16px 12px 24px}#home .tile{min-height:128px;border-radius:17px}.section{padding:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
