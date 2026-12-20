@@ -67,8 +67,33 @@ async function mergeLatest(){
     if(!mc&&tc){if(th[k]===undefined)delete DB[k];else DB[k]=th[k]}
     else if(mc&&tc&&mine!==theirs)clash.push(k);
   });
-  DB.version=Math.max(DB.version||0,th.version||0);SHA=r.sha;snap(th);
+  DB.version=Math.max(DB.version||0,th.version||0);SHA=r.sha;snap(th);THEIRS=th;
   return clash;
+}
+
+/* التعارض مبيتحلش بالكتابة فوق الطرف التاني: كل قسم متعارض بيتعرض لوحده
+   وصاحب الصفحة بيختار نسخته ولا نسخة السيرفر، والحفظ واقف لحد ما يختار. */
+let THEIRS=null,CONFLICT=null;
+function keyLabel(k){const t=TABS.find(x=>x.list===k||x.pageFolders===k);return t?t.t:k}
+function showConflict(keys){
+  CONFLICT=keys.slice();
+  const old=document.getElementById('cfbox');if(old)old.remove();
+  const box=h('div',{class:'sec',id:'cfbox'},h('h3',{},'تعارض: اتعدّل من مكان تاني'),
+    h('p',{class:'hint'},'الأقسام دي اتغيّرت على السيرفر بعد ما فتحت الصفحة. اختار نسخة كل قسم — مفيش حفظ قبل ما تختار.'));
+  const settle=(k,useTheirs)=>{
+    if(useTheirs&&THEIRS)DB[k]=THEIRS[k];
+    CONFLICT=CONFLICT.filter(x=>x!==k);
+    box.remove();
+    mark(true);
+    if(CONFLICT.length){showConflict(CONFLICT);toast('فاضل '+CONFLICT.length+' قسم')}
+    else{drawPane();save()}
+  };
+  keys.forEach(k=>{
+    box.append(h('div',{class:'cfrow'},h('b',{},keyLabel(k)),
+      btn('نسخة السيرفر',()=>settle(k,true)),
+      btn('نسختي أنا',()=>settle(k,false))));
+  });
+  const pane=$('#pane');pane.prepend(box);scrollTo(0,0);
 }
 async function login(t){
   TOK=t;busy(true);$('#go').disabled=true;$('#lerr').textContent='';
@@ -82,17 +107,35 @@ async function login(t){
   busy(false);$('#go').disabled=false;
 }
 
+
+/* ---------- حدود الرفع والتحقق من المحتوى ---------- */
+const MAX_IMG=10*1024*1024,MAX_DOC=20*1024*1024,MAX_FILES=50,MAX_BATCH=100*1024*1024;
+function randName(){try{if(crypto.randomUUID)return crypto.randomUUID().replace(/-/g,'')}catch(e){}const b=new Uint8Array(16);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+async function headHex(file,n){const b=new Uint8Array(await file.slice(0,n).arrayBuffer());return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+const IMG_SIG=['ffd8ff','89504e47','47494638','52494646'];
+function checkImage(file){if(file.size>MAX_IMG)throw new Error('الصورة أكبر من 10 ميجا. صغّرها وجرّب تاني.');return headHex(file,4).then(h=>{if(!IMG_SIG.some(x=>h.startsWith(x)))throw new Error('الملف ده مش صورة معروفة (JPG أو PNG أو GIF أو WebP).')})}
+const DOC_SIG={pdf:['25504446'],docx:['504b0304'],xlsx:['504b0304'],pptx:['504b0304'],doc:['d0cf11e0a1b11ae1'],xls:['d0cf11e0a1b11ae1'],ppt:['d0cf11e0a1b11ae1']};
+async function checkDoc(file,ext){const want=DOC_SIG[ext];if(!want)return;const h=await headHex(file,8);if(!want.some(x=>h.startsWith(x)))throw new Error('محتوى الملف مش مطابق لامتداده ('+ext+'). ارفع الملف الصح.')}
+
 /* ---------- photos ---------- */
 function resize(file,max=800){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,hh=im.naturalHeight;const s=Math.min(1,max/Math.max(w,hh));w=Math.round(w*s);hh=Math.round(hh*s);const c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(im,0,0,w,hh);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>rej(new Error('تعذّر قراءة الصورة'));im.src=u})}
-async function uploadPhoto(file){const d=await resize(file);const path='photos/'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+'.jpg';await gh('PUT','contents/'+path,{message:'Add photo',content:d.split(',')[1],branch:BRANCH});return{path,url:d}}
+async function uploadPhoto(file){await checkImage(file);const d=await resize(file);const path='photos/'+randName()+'.jpg';await gh('PUT','contents/'+path,{message:'Add photo',content:d.split(',')[1],branch:BRANCH});return{path,url:d}}
 async function uploadBatch(files,onOne){
+  if(files.length>MAX_FILES)throw new Error('أقصى عدد صور في المرة '+MAX_FILES+' صورة.');
+  const total=files.reduce((a,f)=>a+(f.size||0),0);
+  if(total>MAX_BATCH)throw new Error('حجم الصور كلها أكبر من 100 ميجا. ارفعهم على دفعات.');
+  for(const f of files)await checkImage(f);
   const done=[];const ents=[];
-  for(let i=0;i<files.length;i++){if(i)await new Promise(z=>setTimeout(z,600));const d=await resize(files[i]);const path='photos/'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+'.jpg';
+  for(let i=0;i<files.length;i++){if(i)await new Promise(z=>setTimeout(z,600));const d=await resize(files[i]);const path='photos/'+randName()+'.jpg';
     const bl=await gh('POST','git/blobs',{content:d.split(',')[1],encoding:'base64'});ents.push({path,mode:'100644',type:'blob',sha:bl.sha});done.push({path,url:d});if(onOne)onOne(i+1)}
   const ref=await gh('GET','git/ref/heads/'+BRANCH),cm=await gh('GET','git/commits/'+ref.object.sha);
   const tr=await gh('POST','git/trees',{base_tree:cm.tree.sha,tree:ents});
   const nc=await gh('POST','git/commits',{message:'Add '+ents.length+' photos',tree:tr.sha,parents:[ref.object.sha]});
-  await gh('PATCH','git/ref/heads/'+BRANCH,{sha:nc.sha});
+  try{await gh('PATCH','git/ref/heads/'+BRANCH,{sha:nc.sha,force:false})}
+  catch(e){
+    if(e.status!==422)throw e;
+    throw new Error('الفرع اتغيّر أثناء الرفع، فمش هنكتب فوقه. الصور نفسها اترفعت كـcommit جانبى من غير ما تتسجل — ارفعهم تاني.');
+  }
   return done}
 function photoField(label,obj,k){
   const img=h('img',{class:'th',alt:''});
@@ -127,11 +170,13 @@ function pdfField(label,obj,k){
   const inp=h('input',{type:'file',accept:'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,application/pdf'});
   inp.addEventListener('change',async()=>{
     const f=inp.files[0];if(!f)return;
-    if(f.size>20*1024*1024){alert('حجم الملف أكبر من 20 ميجا. صغّره وجرّب تاني.');inp.value='';return}
+    if(f.size>MAX_DOC){alert('حجم الملف أكبر من 20 ميجا. صغّره وجرّب تاني.');inp.value='';return}
     busy(true);
     try{
+      const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'bin';
+      await checkDoc(f,ext);
       const d=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('تعذّر قراءة الملف'));r.readAsDataURL(f)});
-      const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'bin';const path='files/'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+'.'+ext;
+      const path='files/'+randName()+'.'+ext;
       await gh('PUT','contents/'+path,{message:'Add pdf',content:d.split(',')[1],branch:BRANCH});
       obj[k]=path;obj.pdfName=f.name;upd();mark();toast('تم رفع الملف');
     }catch(e){fail(e)}
@@ -263,6 +308,7 @@ function drawPane(){
 /* ---------- save ---------- */
 async function save(){
   if(!dirty){toast('لا توجد تغييرات للحفظ');return}
+  if(CONFLICT&&CONFLICT.length){toast('لازم تحدد نسخة كل قسم متعارض الأول');return}
   busy(true);
   const put=()=>{DB.version=(DB.version||0)+1;DB.updated=new Date().toISOString().slice(0,10);return gh('PUT','contents/'+FILE,{message:'Update data (admin panel)',content:b64e(JSON.stringify(DB,null,2)),sha:SHA,branch:BRANCH})};
   try{
@@ -272,7 +318,7 @@ async function save(){
       if(e.status!==409&&e.status!==422)throw e;
       DB.version--;
       const clash=await mergeLatest();
-      if(clash.length&&!confirm('فيه تعديل اتعمل من مكان تاني على نفس الأقسام ('+clash.join('، ')+'). تعديلك هو اللي هيتحفظ. تكمّل؟')){drawPane();busy(false);return}
+      if(clash.length){busy(false);showConflict(clash);return}
       r=await put();
       drawPane();
     }

@@ -1,0 +1,130 @@
+// Every visible control on the public page, clicked in a real browser.
+import { test, expect } from '@playwright/test';
+import { DATA, clone, servePublicData } from './helpers.mjs';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__opened = [];
+    window.open = (url) => { window.__opened.push(String(url)); return null; };
+  });
+  await servePublicData(page);
+});
+
+const tiles = () => [...DATA.homeFolders].length + 14;
+
+test('the home screen lists every tile and every one opens a real screen', async ({ page }) => {
+  await page.goto('/index.html');
+  const items = page.locator('#home .tile');
+  await expect(items).toHaveCount(tiles());
+  const count = await items.count();
+  for (let i = 0; i < count; i++) {
+    await items.nth(i).click();
+    const body = page.locator('#detailBody');
+    await expect(body).toBeVisible();
+    await expect(body.locator('h3').first()).not.toBeEmpty();
+    expect((await body.innerText()).trim().length).toBeGreaterThan(5);
+    await page.locator('#detail > button.back').click();
+    await expect(page.locator('#home')).toBeVisible();
+  }
+});
+
+test('a folder opens, its back button returns, and «اقرأ المزيد» toggles', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#home .tile', { hasText: 'أمانة الإعلام' }).click();
+  const folder = page.locator('#detailBody .tile').first();
+  await folder.click();
+  await expect(page.locator('#detailBody h3').first()).not.toBeEmpty();
+  await page.locator('#detailBody button.back').first().click();
+  await expect(page.locator('#detailBody')).toContainText('أمانة الإعلام');
+
+  await page.locator('#detail > button.back').click();
+  await page.locator('#home .tile', { hasText: 'نشاط النائب' }).click();
+  const more = page.locator('#detailBody button.more').first();
+  await expect(more).toHaveText('اقرأ المزيد');
+  await more.click();
+  await expect(more).toHaveText('عرض أقل');
+});
+
+test('post links and PDF buttons open the exact URL in the data', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#home .tile', { hasText: 'الأخبار' }).click();
+  const link = page.locator('#detailBody button.fb[data-u]').first();
+  const expected = await link.getAttribute('data-u');
+  await link.click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([expected]);
+
+  await page.locator('#detail > button.back').click();
+  await page.locator('#home .tile').filter({ hasText: 'اللائحه' }).first().click();
+  const pdf = page.locator('#detailBody button.pdfb').first();
+  await expect(pdf).toBeVisible();
+  const path = await pdf.getAttribute('data-p');
+  await pdf.click();
+  expect((await page.evaluate(() => window.__opened)).pop()).toContain(path);
+});
+
+test('the header opens the party and deputy pages', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('header .soc button.fb').first().click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.social.party]);
+  await page.locator('header .soc button.fb').nth(1).click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([DATA.social.party, DATA.social.deputy]);
+});
+
+test('a javascript: link in the data is refused instead of run', async ({ page }) => {
+  const hostile = clone(DATA);
+  hostile.social = { party: 'javascript:window.__pwned=1', deputy: 'javascript:window.__pwned=1' };
+  await page.unroute('https://raw.githubusercontent.com/**');
+  await servePublicData(page, hostile);
+  await page.goto('/index.html');
+  await page.locator('header .soc button.fb').first().click();
+  expect(await page.evaluate(() => window.__opened)).toEqual([]);
+  expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+  await expect(page.locator('#toast')).toContainText('غير صالح');
+});
+
+test('data values cannot become markup', async ({ page }) => {
+  const hostile = clone(DATA);
+  hostile.departments[0].name = '<img src=x onerror="window.__pwned=1">';
+  hostile.departments[0].leader = '<img src=y onerror="window.__pwned=1">';
+  hostile.secretariats[0].leader = '<img src=z onerror="window.__pwned=1">';
+  hostile.centers[0].notes = '<img src=n onerror="window.__pwned=1">';
+  await page.unroute('https://raw.githubusercontent.com/**');
+  await servePublicData(page, hostile);
+  await page.goto('/index.html');
+  for (const name of ['الأقسام', 'الأمانات', 'المراكز']) {
+    await page.locator('#home .tile').filter({ hasText: name }).first().click();
+    await expect(page.locator('#detailBody')).toBeVisible();
+    await page.locator('#detail > button.back').click();
+  }
+  expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+  expect(await page.locator('img[src="x"], img[src="y"], img[src="z"], img[src="n"], img[src="t"]').count()).toBe(0);
+});
+
+test('dismissing the install bar is remembered', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt');
+    e.prompt = () => {};
+    e.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    window.dispatchEvent(e);
+  });
+  await page.click('#installX');
+  await expect(page.locator('#installBar')).toBeHidden();
+  await page.reload();
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt');
+    e.prompt = () => {};
+    e.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(e);
+  });
+  await expect(page.locator('#installBar')).toBeHidden();
+});
+
+test('the app still opens with no network after the first visit', async ({ page, context }) => {
+  await page.goto('/index.html');
+  await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#home .tile').first()).toBeVisible();
+  await context.setOffline(false);
+});

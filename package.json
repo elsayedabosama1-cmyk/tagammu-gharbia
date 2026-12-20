@@ -1,0 +1,12 @@
+{
+  "name": "tagammu-gharbia",
+  "private": true,
+  "description": "موقع وتطبيق حزب التجمع بمحافظة الغربية",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

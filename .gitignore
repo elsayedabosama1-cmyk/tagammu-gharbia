@@ -3,3 +3,6 @@ build/
 local.properties
 *.jks
 *.keystore
+node_modules/
+test-results/
+playwright-report/
