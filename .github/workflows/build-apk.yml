@@ -75,13 +75,6 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$NAME.apk"
           echo "file=$NAME.apk" >> "$GITHUB_OUTPUT"
 
-      - name: Upload the APK for review (always, never deleted)
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
-        with:
-          name: apk-${{ github.run_number }}
-          path: ${{ steps.name.outputs.file }}
-          retention-days: 90
-
       - name: Publish to the existing release (only when asked, and without deleting it)
         if: github.event_name == 'push' || inputs.publish
         env:
@@ -91,7 +84,10 @@ jobs:
           # فمفيش رابط بينكسر ومفيش نسخة قديمة بتتمسح من غير سبب.
           if ! gh release view tagammu-apk >/dev/null 2>&1; then
             gh release create tagammu-apk --title "تطبيق التجمع – الغربية (APK)" \
-              --notes "نزّل tagammu-gharbia.apk وثبّته على الموبايل."
+              --notes "نزّل ${{ steps.name.outputs.file }} وثبّته على الموبايل."
           fi
-          cp "${{ steps.name.outputs.file }}" tagammu-gharbia.apk
-          gh release upload tagammu-apk tagammu-gharbia.apk "${{ steps.name.outputs.file }}" --clobber
+          # ملف واحد بس في الـrelease: بنشيل القديم قبل ما نرفع الجديد.
+          gh release view tagammu-apk --json assets --jq '.assets[].name' | while read -r a; do
+            if [ -n "$a" ]; then gh release delete-asset tagammu-apk "$a" --yes; fi
+          done
+          gh release upload tagammu-apk "${{ steps.name.outputs.file }}"
