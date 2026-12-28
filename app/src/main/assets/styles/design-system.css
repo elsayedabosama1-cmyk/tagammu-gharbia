@@ -1,0 +1,224 @@
+/* ============================================================
+   نظام التصميم الموحّد — الإصدار 1.0
+   التجمع الغربية · لون الهوية: أحمر الحزب #D71920 + الذهبي #E6B526
+   الطبقة دي شكل فقط: مفيش أي تغيير في الوظائف أو العناصر.
+   ============================================================ */
+
+html:root{
+  /* الهوية */
+  --ds-brand:#d71920;
+  --ds-brand-dark:#a80e16;
+  --ds-brand-deep:#7a1418;
+  --ds-brand-soft:#fdeaea;
+  --ds-accent:#e6b526;
+  --ds-accent-soft:#fff5d9;
+
+  /* الحياد */
+  --ds-bg:#f7f6f4;
+  --ds-surface:#ffffff;
+  --ds-surface-2:#f2f0ed;
+  --ds-border:#e8e2dc;
+  --ds-text:#1c1a19;
+  --ds-text-muted:#6f6a66;
+  --ds-text-inverse:#ffffff;
+
+  /* المسافات */
+  --ds-sp-1:4px; --ds-sp-2:8px; --ds-sp-3:12px; --ds-sp-4:16px;
+  --ds-sp-5:20px; --ds-sp-6:24px; --ds-sp-8:32px;
+
+  /* الأنصاف */
+  --ds-r-sm:8px; --ds-r-md:12px; --ds-r-lg:16px; --ds-r-xl:20px; --ds-r-full:999px;
+
+  /* الظلال */
+  --ds-sh-1:0 1px 2px rgba(28,26,25,.06);
+  --ds-sh-2:0 4px 14px rgba(28,26,25,.08);
+  --ds-sh-3:0 12px 30px rgba(28,26,25,.12);
+
+  /* الحركة */
+  --ds-t-fast:120ms; --ds-t-base:200ms;
+  --ds-ease:cubic-bezier(.2,.8,.2,1);
+
+  /* الخطوط */
+  --ds-font-ar:"Alexandria","IBM Plex Sans Arabic","Noto Kufi Arabic",Tahoma,Arial,sans-serif;
+  --ds-font-num:"IBM Plex Sans","Inter",system-ui,Tahoma,sans-serif;
+
+  --ds-fs-display:clamp(24px,3.4vw,32px);
+  --ds-fs-h1:clamp(21px,3vw,26px);
+  --ds-fs-h2:clamp(17px,2.2vw,21px);
+  --ds-fs-h3:clamp(15px,1.9vw,18px);
+  --ds-fs-body:15px;
+  --ds-fs-sm:13px;
+  --ds-fs-xs:11px;
+}
+
+/* ---------- الخطوط والأساسيات ---------- */
+html body{
+  font-family:var(--ds-font-ar);
+  font-size:var(--ds-fs-body);
+  line-height:1.75;
+  color:var(--ds-text);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+html body h1,html body h2,html body h3,html body h4{
+  font-family:var(--ds-font-ar);
+  letter-spacing:-.2px;
+  line-height:1.4;
+  text-wrap:balance;
+}
+html body h1{font-size:var(--ds-fs-h1);font-weight:800}
+html body h2{font-size:var(--ds-fs-h2);font-weight:700}
+html body h3{font-size:var(--ds-fs-h3);font-weight:700}
+html body p{line-height:1.85}
+html body b,html body strong{font-weight:700}
+
+/* الأرقام والتواريخ لاتينية معزولة داخل النص العربي */
+.ds-num,.intro-mark span,.nbadge,time,[data-num]{
+  font-family:var(--ds-font-num);
+  direction:ltr; unicode-bidi:isolate;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---------- التركيز (وصولية) ---------- */
+html body a:focus-visible,
+html body button:focus-visible,
+html body [role="button"]:focus-visible,
+html body input:focus-visible,
+html body select:focus-visible,
+html body textarea:focus-visible,
+html body .tile:focus-visible,
+html body .cbtn:focus-visible{
+  outline:3px solid rgba(215,25,32,.35);
+  outline-offset:2px;
+  border-radius:var(--ds-r-md);
+}
+
+/* ---------- الهيدر ---------- */
+html body header{
+  padding-block:var(--ds-sp-5);
+  border-bottom-width:4px;
+}
+html body header h1{font-size:var(--ds-fs-h1);letter-spacing:-.4px}
+html body header p{font-size:var(--ds-fs-sm);font-weight:600;letter-spacing:.1px}
+html body header img{border-radius:var(--ds-r-xl)}
+
+/* ---------- الأزرار ---------- */
+html body .back,html body .more,html body .fb,html body .official-site,html body .admbtn{
+  border-radius:var(--ds-r-md);
+  font-weight:700;
+  min-height:44px;
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:var(--ds-sp-2);
+  transition:background var(--ds-t-fast) var(--ds-ease),
+             box-shadow var(--ds-t-base) var(--ds-ease),
+             transform var(--ds-t-fast) var(--ds-ease);
+}
+html body .back:hover,html body .more:hover,html body .fb:hover{
+  box-shadow:var(--ds-sh-2);
+}
+html body .back:active,html body .more:active,html body .fb:active{transform:translateY(1px)}
+
+/* ---------- الكروت والأقسام ---------- */
+html body .section,
+html body .hero{
+  border-radius:var(--ds-r-lg);
+  border:1px solid var(--ds-border);
+  box-shadow:var(--ds-sh-1);
+  padding:var(--ds-sp-5);
+}
+html body .section h3,html body #detailBody>h3{
+  border-right-width:4px;
+  border-right-color:var(--ds-brand);
+  padding:6px 12px 6px 0;
+  margin-bottom:var(--ds-sp-4);
+  font-size:var(--ds-fs-h3);
+}
+
+/* ---------- مربعات الرئيسية ---------- */
+html body #home .tile{
+  border-radius:var(--ds-r-lg);
+  box-shadow:var(--ds-sh-1);
+  transition:transform var(--ds-t-base) var(--ds-ease),
+             box-shadow var(--ds-t-base) var(--ds-ease),
+             border-color var(--ds-t-base) var(--ds-ease);
+}
+html body #home .tile:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--ds-sh-3);
+}
+html body #home .tile .ico{
+  border-radius:var(--ds-r-md);
+  box-shadow:none;
+}
+html body #home .tile strong{font-size:var(--ds-fs-h3);line-height:1.5}
+html body #home .tile small{font-size:var(--ds-fs-xs);line-height:1.6;color:var(--ds-text-muted)}
+
+/* ---------- قوائم وصفوف ---------- */
+html body .pc,html body .item,html body .actc,html body .cbtn{
+  border-radius:var(--ds-r-md);
+  box-shadow:none;
+  border-color:var(--ds-border);
+  transition:background var(--ds-t-fast) var(--ds-ease),
+             border-color var(--ds-t-fast) var(--ds-ease);
+}
+html body .pc.click:hover,html body .cbtn:hover{
+  background:var(--ds-accent-soft);
+  border-color:var(--ds-accent);
+}
+html body .cbtn .cic,html body .av{
+  border-radius:var(--ds-r-md);
+  border-color:var(--ds-accent);
+}
+html body .cbtn .cic{background:var(--ds-brand-soft);color:var(--ds-brand)}
+
+/* ---------- الحقول ---------- */
+html body input[type="text"],html body input[type="search"],html body input[type="email"],
+html body input[type="tel"],html body input[type="number"],html body input[type="password"],
+html body select,html body textarea{
+  font-family:var(--ds-font-ar);
+  font-size:var(--ds-fs-body);
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid var(--ds-border);
+  border-radius:var(--ds-r-md);
+  background:var(--ds-surface);
+  color:var(--ds-text);
+  transition:border-color var(--ds-t-fast) var(--ds-ease),
+             box-shadow var(--ds-t-fast) var(--ds-ease);
+}
+html body input:focus,html body select:focus,html body textarea:focus{
+  outline:none;
+  border-color:var(--ds-brand);
+  box-shadow:0 0 0 3px rgba(215,25,32,.16);
+}
+
+/* ---------- الشارات ---------- */
+html body .nbadge{
+  border-radius:var(--ds-r-full);
+  font-size:var(--ds-fs-xs);
+  font-weight:700;
+  min-width:20px; height:20px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+
+/* ---------- التوست ---------- */
+html body #toast{
+  border-radius:var(--ds-r-md);
+  box-shadow:var(--ds-sh-3);
+  font-size:var(--ds-fs-sm);
+  font-weight:600;
+}
+
+/* ---------- الفوتر ---------- */
+html body footer{
+  border-top-width:4px;
+  padding-block:var(--ds-sp-6);
+  font-size:var(--ds-fs-sm);
+  line-height:1.9;
+}
+
+/* ---------- احترام تقليل الحركة ---------- */
+@media (prefers-reduced-motion: reduce){
+  html body *{transition:none!important;animation:none!important}
+  html body #home .tile:hover{transform:none}
+}
