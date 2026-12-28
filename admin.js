@@ -1,3 +1,14 @@
+/* اللوحة بتاخد GitHub token، فمش مسموح إنها تشتغل من الموقع المنشور.
+   المسموح: ملف محلي (file://) أو localhost. أي أصل تاني بيوقف الملف هنا. */
+(function(){
+  var h=location.hostname, p=location.protocol;
+  var ok = (p==='file:') || h==='localhost' || h==='127.0.0.1' || h==='';
+  if(!ok){
+    document.documentElement.innerHTML='<!doctype html><html lang="ar" dir="rtl"><body style="font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.8"><h1 style="font-size:20px">الصفحة مش متاحة من هنا</h1><p>لوحة الإدارة بتفتح من ملف محلي على جهاز المسؤول، مش من الموقع المنشور.</p></body></html>';
+    throw new Error('admin panel disabled on a public origin');
+  }
+})();
+
 /* لوحة إدارة التجمع — الغربية. الملف ده خارج admin.html عشان CSP يقدر يمنع أي سكربت inline. */
 
 /* اللوحة مالهاش أي لازمة تتحمّل جوه إطار. الهيدرز الحقيقية (X-Frame-Options /
