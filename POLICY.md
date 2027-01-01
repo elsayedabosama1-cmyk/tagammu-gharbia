@@ -69,6 +69,8 @@ This file is generated. The general framework and the app section are copied ver
 
 ## التجمع الغربية — `org.tagammu.gharbia` — منشور
 
+**المستودع على GitHub:** [elsayedabosama1-cmyk/tagammu-gharbia](https://github.com/elsayedabosama1-cmyk/tagammu-gharbia)
+
 **التطبيق في سطر:** موقع حزب التجمع بمحافظة الغربية وتطبيق أندرويد بيفتح نفس الموقع. المحتوى إعلامي عام.
 
 **البيانات اللي بيجمعها:** مفيش. مفيش حساب زائر ولا نموذج بيجمع بيانات، والطلب لملف البيانات العام مافيهوش أي بيانات عنك.
@@ -145,6 +147,8 @@ The framework is identical everywhere. Only the app section changes, and every a
 ---
 
 ## Tagammu Gharbia — `org.tagammu.gharbia` — Released
+
+**Repository on GitHub:** [elsayedabosama1-cmyk/tagammu-gharbia](https://github.com/elsayedabosama1-cmyk/tagammu-gharbia)
 
 **The app in one line:** The website of the Tagammu party in Gharbia governorate, and an Android app that opens the same site. The content is public information.
 
