@@ -2,7 +2,7 @@ name: Facebook sync
 
 # مزامنة يومية بين صفحة الحزب على فيسبوك والموقع/التطبيق.
 # بينزّل بوستات الصفحة من Graph API، يتحقق منها بـtools/fb_ingest.py، ولو فيه
-# بوستات جديدة يفتح PR على فرع fb-sync-daily — مش بيدفع على main مباشرة.
+# بوستات جديدة يفتح PR على فرع fb-sync-daily. مفيش أي push على main.
 #
 # السر المطلوب: FB_PAGE_TOKEN في Settings > Secrets and variables > Actions
 # (Page access token لصفحة الحزب 1171295809393770).
@@ -12,8 +12,6 @@ on:
     # 05:00 UTC = 07:00 بتوقيت القاهرة شتاءً (08:00 صيفًا)
     - cron: '0 5 * * *'
   workflow_dispatch:
-  push:
-    branches: [fb-sync-daily]
 
 permissions:
   contents: write
@@ -45,7 +43,7 @@ jobs:
           FIELDS = 'id,created_time,message,permalink_url,full_picture,picture'
           LIMIT = int(os.environ.get('FB_LIMIT') or 40)
           DEST = '/tmp/fb-feed.json'
-          # لو فيسبوك قفل نسخة قديمة، بنجرّب اللي بعدها بدل ما المزامنة تقف.
+          # لو فيسبوك قفل نسخة قديمة من الـAPI، بنجرّب اللي بعدها بدل ما المزامنة تقف.
           VERSIONS = [v for v in (os.environ.get('FB_API_VERSION'), 'v28.0', 'v27.0', 'v26.0',
                                   'v25.0', 'v24.0', 'v23.0', 'v22.0') if v]
 
@@ -135,9 +133,9 @@ jobs:
           git add -A
           git commit -m "مزامنة بوستات الصفحة: $COUNT بوست جديد"
           git push --force origin fb-sync-daily
-          EXISTING=$(gh pr list --head fb-sync-daily --state open --json number --jq '.[0].number')
-          if [ -n "$EXISTING" ]; then
-            echo "PR موجود بالفعل: #$EXISTING — اتحّدث بالبوستات الجديدة."
+          OPEN=$(gh pr list --head fb-sync-daily --state open --json number --jq 'length')
+          if [ "$OPEN" -gt 0 ]; then
+            echo "في PR مفتوح على الفرع ده، اتحّدث بالبوستات الجديدة."
             exit 0
           fi
           gh pr create --base main --head fb-sync-daily \
