@@ -39,6 +39,7 @@ function contactPanel(){
   btn('flag','صفحة الحزب على فيسبوك','أخبار وأحداث أمانة المحافظة','data-act="fb" data-w="party"')+
   btn('user','صفحة النائب أحمد بلال البرلسي','أنشطة النائب ومتابعاته','data-act="fb" data-w="deputy"')+
   btn('globe','الموقع الرسمي لحزب التجمع','altagamoa.org — الموقع المركزي','data-act="site"')+
+  btn('doc','سياسة الخصوصية','إشعار الخصوصية التكميلي — الإصدار ١٫٧','data-act="open" data-u="https://elsayed-app-support.github.io/policies/tagammu-gharbia.html"')+
   `</div></div>`;
 }
 function evItems(){return (DB.events||[]).filter(function(x){return x&&(x.title||x.name||x.pdf||(Array.isArray(x.body)&&x.body.length))})}
