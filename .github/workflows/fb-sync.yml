@@ -1,0 +1,151 @@
+name: Facebook sync
+
+# مزامنة يومية بين صفحة الحزب على فيسبوك والموقع/التطبيق.
+# بينزّل بوستات الصفحة من Graph API، يتحقق منها بـtools/fb_ingest.py، ولو فيه
+# بوستات جديدة يفتح PR على فرع fb-sync-daily — مش بيدفع على main مباشرة.
+#
+# السر المطلوب: FB_PAGE_TOKEN في Settings > Secrets and variables > Actions
+# (Page access token لصفحة الحزب 1171295809393770).
+
+on:
+  schedule:
+    # 05:00 UTC = 07:00 بتوقيت القاهرة شتاءً (08:00 صيفًا)
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [fb-sync-daily]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fb-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Pull the page feed from Graph
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_LIMIT: '40'
+        run: |
+          if [ -z "$FB_PAGE_TOKEN" ]; then
+            echo "::error::FB_PAGE_TOKEN مش موجود في Settings > Secrets and variables > Actions. مش هنشتغل من غير توكن الصفحة."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import datetime, json, os, sys, urllib.error, urllib.request
+
+          PAGE_ID = '1171295809393770'
+          FIELDS = 'id,created_time,message,permalink_url,full_picture,picture'
+          LIMIT = int(os.environ.get('FB_LIMIT') or 40)
+          DEST = '/tmp/fb-feed.json'
+          # لو فيسبوك قفل نسخة قديمة، بنجرّب اللي بعدها بدل ما المزامنة تقف.
+          VERSIONS = [v for v in (os.environ.get('FB_API_VERSION'), 'v28.0', 'v27.0', 'v26.0',
+                                  'v25.0', 'v24.0', 'v23.0', 'v22.0') if v]
+
+          headers = {
+              'Authorization': 'Bearer ' + os.environ['FB_PAGE_TOKEN'],
+              'User-Agent': 'tagammu-gharbia-sync',
+          }
+          status, payload, errors = None, None, []
+          for version in VERSIONS:
+              url = 'https://graph.facebook.com/%s/%s/posts?fields=%s&limit=%d' % (version, PAGE_ID, FIELDS, LIMIT)
+              req = urllib.request.Request(url, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as resp:
+                      status, body = resp.status, resp.read()
+              except urllib.error.HTTPError as e:
+                  errors.append('%s: HTTP %s %s' % (version, e.code, e.read()[:200].decode('utf-8', 'replace')))
+                  continue
+              except Exception as e:
+                  errors.append('%s: %s' % (version, e))
+                  continue
+              try:
+                  payload = json.loads(body.decode('utf-8'))
+              except Exception:
+                  errors.append('%s: رد مش JSON' % version)
+                  continue
+              if payload.get('error'):
+                  errors.append('%s: %s' % (version, payload['error'].get('message')))
+                  payload = None
+                  continue
+              break
+
+          if payload is None:
+              print('READ FAILED: Graph مش راضي يرجّع البوستات')
+              for line in errors:
+                  print('  ' + line)
+              sys.exit(2)
+
+          posts = payload.get('data') or []
+          if not posts:
+              print('READ FAILED: Graph رجع صفر بوست')
+              sys.exit(2)
+
+          dump = {
+              'page_id': PAGE_ID,
+              'retrieved_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'http_status': status,
+              'count': len(posts),
+              'posts': posts,
+          }
+          with open(DEST, 'w', encoding='utf-8') as f:
+              json.dump(dump, f, ensure_ascii=False)
+          print('OK: قراءة ناجحة من %s، %d بوست، أحدث بوست %s' % (version, len(posts), posts[0].get('created_time')))
+          PY
+
+      - name: Is there anything new?
+        id: new
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+
+          dump = json.load(open('/tmp/fb-feed.json', encoding='utf-8'))
+          db = json.load(open('data/public-data.json', encoding='utf-8'))
+          feed = db.get('fbFeed') or {}
+          known = {p.get('id') for p in (feed.get('posts') or []) if isinstance(p, dict)}
+          fresh = [p for p in dump['posts'] if p.get('id') not in known]
+
+          print('count=%d' % len(fresh))
+          print('newest=%s' % (fresh[0].get('created_time') if fresh else ''))
+          print('summary=الصفحة رجّعت %d بوست، فيهم %d جديد (آخر تحديث مخزّن: %s)'
+                % (len(dump['posts']), len(fresh), feed.get('updated') or 'مفيش'))
+          PY
+
+      - name: Update the data, the photos and the embedded copies
+        if: steps.new.outputs.count != '0'
+        run: python3 tools/fb_ingest.py /tmp/fb-feed.json
+
+      - name: Open (or update) the pull request
+        if: steps.new.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNT: ${{ steps.new.outputs.count }}
+          NEWEST: ${{ steps.new.outputs.newest }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B fb-sync-daily
+          git add -A
+          git commit -m "مزامنة بوستات الصفحة: $COUNT بوست جديد"
+          git push --force origin fb-sync-daily
+          EXISTING=$(gh pr list --head fb-sync-daily --state open --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            echo "PR موجود بالفعل: #$EXISTING — اتحّدث بالبوستات الجديدة."
+            exit 0
+          fi
+          gh pr create --base main --head fb-sync-daily \
+            --title "مزامنة بوستات صفحة الحزب ($COUNT بوست جديد)" \
+            --body "تشغيل تلقائي من ووركفلو Facebook sync.
+
+          - بوستات جديدة: $COUNT
+          - أحدث بوست جديد: $NEWEST
+          - الملفات: data/public-data.json وindex.html وapp/src/main/assets/index.html وصور photos/
+
+          راجع الفرق قبل الدمج."
